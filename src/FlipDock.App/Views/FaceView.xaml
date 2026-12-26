@@ -114,7 +114,7 @@
                               VerticalScrollBarVisibility="Disabled" Focusable="False"
                               VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Padding="4,0"
                               PreviewMouseWheel="OnAppsPreviewMouseWheel">
-                    <ItemsControl ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                    <ItemsControl x:Name="AppsItems" ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -125,7 +125,10 @@
                             <DataTemplate>
                                 <Grid x:Name="ItemRoot" Width="44" Height="40" Background="Transparent">
                                     <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
-                                            PreviewMouseDown="OnItemPreviewMouseDown" HorizontalAlignment="Center"
+                                            PreviewMouseDown="OnItemPreviewMouseDown"
+                                            PreviewMouseLeftButtonDown="OnItemPreviewMouseLeftButtonDown"
+                                            PreviewMouseMove="OnItemPreviewMouseMove"
+                                            HorizontalAlignment="Center"
                                             VerticalAlignment="Center"
                                             ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
                                         <Grid Width="34" Height="38" Background="Transparent">
@@ -228,5 +231,11 @@
                 </Border>
             </Grid>
         </Border>
+
+        <Canvas x:Name="ReorderLayer" Panel.ZIndex="10" IsHitTestVisible="False"
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ClipToBounds="True">
+            <Border x:Name="ReorderMarker" Width="3" Height="26" Background="{DynamicResource AccentBrush}"
+                    CornerRadius="1.5" Visibility="Collapsed" />
+        </Canvas>
     </Grid>
 </UserControl>

@@ -243,6 +243,51 @@ public sealed class PanelViewModel : ObservableObject
         }
     }
 
+    /// <summary>Forcefully terminates all processes of a classic Win32 app group (not UWP shell hosts).</summary>
+    public void TerminateItem(BarItemViewModel item)
+    {
+        if (item.Model.Group is not { } group || group.Key.StartsWith("aumid:", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        var pids = new HashSet<int>();
+        foreach (var window in group.Windows)
+        {
+            if (Native.GetWindowThreadProcessId(window.Handle, out var pid) != 0 && pid != 0)
+            {
+                pids.Add((int)pid);
+            }
+        }
+
+        foreach (var pid in pids)
+        {
+            if (WindowActions.TerminateProcessTree(pid))
+            {
+                AppLog.Info($"Завершено програму: {group.Title} (PID {pid})");
+            }
+        }
+    }
+
+    /// <summary>Moves a pinned app on the active face to a new final index (drag-and-drop on the bar).</summary>
+    public void MovePinned(BarItemViewModel item, int targetIndex)
+    {
+        if (item.Model.Pinned is not { } pinned)
+        {
+            return;
+        }
+
+        var face = _settings.Faces[Math.Clamp(_activeFace, 0, 1)];
+        if (!FaceEditing.MovePinned(face, pinned.Id, targetIndex))
+        {
+            return;
+        }
+
+        SaveQuietly();
+        RebuildItems();
+        PinnedAppsChanged?.Invoke();
+    }
+
     public void Pin(BarItemViewModel item, int faceIndex)
     {
         if (faceIndex is not (0 or 1))
@@ -488,6 +533,8 @@ public sealed class FaceViewModel : ObservableObject
     public string DropHintText => $"Відпустіть, щоб закріпити на стороні «{Config.Title.Trim()}»";
 
     public void CloseItem(BarItemViewModel item) => _owner.CloseItem(item);
+
+    public void MovePinned(BarItemViewModel item, int targetIndex) => _owner.MovePinned(item, targetIndex);
 
     public void PinToCurrentFace(BarItemViewModel item) => _owner.Pin(item, _owner.ActiveFace);
 

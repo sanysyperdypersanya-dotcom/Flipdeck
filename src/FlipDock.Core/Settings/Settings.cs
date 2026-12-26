@@ -124,6 +124,28 @@ public static class FaceEditing
         face.PinnedApps.Add(app);
         return true;
     }
+
+    /// <summary>Moves a pinned app to its final index (0-based) on the face. Returns false when nothing changes.</summary>
+    public static bool MovePinned(FaceConfig face, string id, int targetIndex)
+    {
+        ArgumentNullException.ThrowIfNull(face);
+        var from = face.PinnedApps.FindIndex(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
+        if (from < 0)
+        {
+            return false;
+        }
+
+        var to = Math.Clamp(targetIndex, 0, face.PinnedApps.Count - 1);
+        if (to == from)
+        {
+            return false;
+        }
+
+        var app = face.PinnedApps[from];
+        face.PinnedApps.RemoveAt(from);
+        face.PinnedApps.Insert(to, app);
+        return true;
+    }
 }
 
 /// <summary>Repairs loaded or edited settings: exactly two faces, valid ids and known widget types, clamped sizes.</summary>

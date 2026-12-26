@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -464,6 +466,43 @@ public static class WindowActions
         if (hwnd != IntPtr.Zero)
         {
             Native.PostMessage(hwnd, Native.WmClose, IntPtr.Zero, IntPtr.Zero);
+        }
+    }
+
+    private static readonly HashSet<string> ProtectedProcessNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "explorer", "ApplicationFrameHost", "ShellExperienceHost", "StartMenuExperienceHost",
+        "SearchHost", "dwm", "csrss", "winlogon", "sihost", "taskhostw", "RuntimeBroker",
+        "LockApp", "TextInputHost", "System", "Idle", "Registry", "smss", "services", "lsass", "wininit",
+    };
+
+    public static bool IsProtectedProcessName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && ProtectedProcessNames.Contains(name);
+
+    /// <summary>Forcefully terminates a process and its child processes (used by the "Завершити" menu action).</summary>
+    public static bool TerminateProcessTree(int pid)
+    {
+        if (pid <= 0 || pid == Environment.ProcessId)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var process = Process.GetProcessById(pid);
+            if (process.HasExited || IsProtectedProcessName(process.ProcessName))
+            {
+                return false;
+            }
+
+            process.Kill(entireProcessTree: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception
+                                       or NotSupportedException or PlatformNotSupportedException)
+        {
+            AppLog.Error($"Не вдалося завершити процес {pid}", ex);
+            return false;
         }
     }
 }

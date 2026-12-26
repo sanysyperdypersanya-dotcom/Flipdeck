@@ -498,6 +498,10 @@ public partial class PanelWindow : Window
             menu.Items.Add(MenuItemFor(
                 item.Model.Group.Windows.Count > 1 ? "Закрити вікна" : "Закрити вікно",
                 () => _vm.CloseItem(item)));
+            if (!item.Model.Group.Key.StartsWith("aumid:", StringComparison.OrdinalIgnoreCase))
+            {
+                menu.Items.Add(MenuItemFor("Завершити програму", () => _vm.TerminateItem(item)));
+            }
         }
 
         return menu;
