@@ -1,150 +1,153 @@
 # FlipDock
 
-Анімована панель для Windows 11: закріплена зверху основного монітора, резервує місце як рідна панель завдань (AppBar), має **дві сторони** — у кожної свої закріплені програми й віджети. Подвійний клік по порожньому фону панелі або глобальна комбінація **`Ctrl+Alt+F`** перевертає її на іншу сторону.
+An animated panel for Windows 11: docked to the top of the primary monitor, it reserves screen space like the native taskbar (AppBar) and has **two faces**, each with its own pinned apps and widgets. Double-click the empty panel background or press **`Ctrl+Alt+F`** to flip to the other face.
 
-Це окремий проєкт (не QuickPalette, не чіпає його). Типово рідна панель завдань лишається знизу («Пуск», трей, мова — там), а FlipDock працює як додаткова панель зверху. **Подвійний клік по рідній панелі завдань** вмикає режим заміни: рідна панель автоприховується, а знизу стає док FlipDock (верхня панель при цьому лишається).
+FlipDock is a standalone project (not QuickPalette and unrelated to it). By default, the native taskbar stays at the bottom (Start, tray, language switcher live there), and FlipDock works as an additional top panel. **Double-click the native taskbar** to enable replacement mode: the native taskbar auto-hides and FlipDock docks at the bottom while the top panel remains.
 
-## Запуск
+## Running
 
-Готовий портативний файл: **`dist\FlipDock.exe`** (self-contained single-file, .NET 10 встановлювати не потрібно).
+Portable build: **`dist\FlipDock.exe`** (self-contained single-file executable; .NET 10 is not required).
 
-- Застосунок живе у треї; повторний запуск `FlipDock.exe` відкриває вікно налаштувань уже запущеного екземпляра.
-- Після першого запуску панель автоматично закріплює кілька поширених програм на обох сторонах, щоб не була порожньою.
+- The app lives in the system tray; launching `FlipDock.exe` again opens the settings window of the running instance.
+- On first launch, FlipDock automatically pins several common apps on both faces so the panel is not empty.
 
-## Керування з панелі
+## Panel controls
 
-| Дія | Як |
+| Action | How |
 |---|---|
-| Перегорнути панель | двічі клікнути по порожньому фону панелі (не по кнопці/віджеті) або `Ctrl+Alt+F` |
-| Запустити закріплену програму | клік по її кнопці |
-| Перемкнутися на вікно / згорнути активне | клік по кнопці запущеної програми |
-| Закрити вікно | **середній клік** по кнопці або правий клік → «Закрити вікно» |
-| Примусово завершити програму | правий клік по плитці → «Завершити програму» — закриває всі процеси програми (наприклад, Synology Note Station, яка інакше лишається у фоні) |
-| Перемістити закріплену програму на панелі | затиснути й потягнути іконку вліво/вправо; порядок одразу зберігається й синхронізується з іншою панеллю та налаштуваннями |
-| Закріпити запущену програму прямо з панелі | правий клік по плитці → «Закріпити на стороні N» |
-| Додати програму/ярлик на панель без налаштувань | **перетягнути** `.exe`/`.lnk`/`.bat`/`.cmd` з робочого столу чи Провідника на панель — він закріпиться на поточній стороні |
-| Кілька вікон однієї програми | клік → список вікон (× закриє всі вікна групи) |
-| Новий екземпляр закріпленої програми | `Shift` + клік |
-| Відкріпити / закрити вікно | правий клік по кнопці |
-| Налаштування, сховати, вихід | правий клік по фону панелі або меню трею |
-| Увімкнути/вимкнути автоприховування верхньої панелі | правий клік по фону панелі → «Увімкнути/Вимкнути автоприховування верхньої панелі», трей → «Автоприховування верхньої панелі», «Налаштування…» → «Панель» |
+| Flip the panel | Double-click the empty panel background (not a button/widget), or press `Ctrl+Alt+F` |
+| Launch a pinned app | Click its button |
+| Switch to a window / minimize the active one | Click the button of a running app |
+| Close a window | **Middle-click** its button, or right-click → "Close window" |
+| Force-terminate an app | Right-click a tile → "Terminate app" — closes all processes of the app (for example, Synology Note Station, which otherwise stays in the background) |
+| Reorder pinned apps on the panel | Press and drag an icon left/right; the new order is saved immediately and synced with the other panel and settings |
+| Pin a running app from the panel | Right-click a tile → "Pin to face N" |
+| Add an app/shortcut without opening settings | **Drag and drop** an `.exe`/`.lnk`/`.bat`/`.cmd` from the desktop or Explorer onto the panel — it is pinned to the current face |
+| Multiple windows of the same app | Click → window list (the × button closes all windows in the group) |
+| New instance of a pinned app | `Shift` + click |
+| Unpin / close a window | Right-click the button |
+| Settings, hide, exit | Right-click the panel background or use the tray menu |
+| Toggle top-panel auto-hide | Right-click the panel background → auto-hide toggle; tray → auto-hide; Settings → Panel |
 
-## Компактні стилі панелі
+## Compact panel styles
 
-Кожній панелі можна окремо вибрати стиль: «Налаштування…» → «Панель» → **«Стиль верхньої панелі»** / **«Стиль нижнього дока»** (типово для обох — **«Капсула»**). Панель більше не малює смугу на всю ширину екрана: видима форма охоплює лише вміст, а решта висоти панелі лишається прозорою (місце під панеллю й далі резервується, як раніше).
+Each panel has its own style: **Settings → Panel → "Top panel style" / "Bottom dock style"** (both default to **Capsule**). The panel no longer draws a full-width strip: only the content area is visible, while the rest of the panel height stays transparent (work-area reservation is unchanged).
 
-- **«Капсула» (A)** — іконки програм і віджети разом усередині однієї компактної заокругленої капсули по центру. Якщо програм багато, список прокручується й не виходить за межі екрана.
-- **«Окремі плитки» (C)** — кожна іконка програми має власну заокруглену плитку без спільної підкладки; віджети лишаються окремим блоком праворуч, як і раніше.
-- Стилі враховують тему (темна/світла/системна). Можна комбінувати їх незалежно, наприклад капсула зверху й окремі плитки знизу.
+- **Capsule (A)** — app icons and widgets sit together inside one compact rounded capsule centered on screen. Long app lists scroll horizontally and stay within the screen bounds.
+- **Individual tiles (C)** — every app icon gets its own rounded tile with no shared background; widgets stay in a separate block on the right, as before.
+- Both styles follow the active theme (dark/light/system) and can be combined independently — for example, Capsule on top and Individual tiles on the bottom.
 
-## Розділення відкритих програм між панелями
+## Splitting open apps between panels
 
-Налаштування: «Налаштування…» → «Панель» → **«Розділяти відкриті програми між панелями»** (типово вимкнене; для вас увімкнено). Діє лише в режимі заміни панелі завдань, коли є обидві панелі FlipDock — верхня й нижній док.
+Setting: **Settings → Panel → "Separate open apps between panels"** (off by default). It applies only in taskbar-replacement mode when both FlipDock bars are visible — the top panel and the bottom dock.
 
-- Верхня панель показує свої закріплені програми (зі спільним списком закріплених) і **не показує відкритих вікон**, запущених не з неї.
-- Програма, запущена кліком по закріпленій плитці **верхньої панелі**, отримує індикатор запуску лише на верхній панелі (на нижньому доку її плитка не підсвічується й вікно туди не додається).
-- Усе інше — запущене з **нижнього дока**, робочого столу, «Пуску» чи будь-де поза FlipDock — показується лише на нижньому доку (як у звичайній панелі завдань).
-- Закриття вікна/перезапуск скидають прив’язку: якщо програму пізніше відкрито не з панелі, вона вважається «нижньою».
-- Якщо вимкнути налаштування або вийти з режиму заміни панелі завдань — обидві панелі знову показують усі відкриті вікна (як раніше).
-- Закріплення/відкріплення й перетягування з будь-якої панелі одразу оновлюють обидві панелі; переворот сторін синхронний.
+- The top panel shows its pinned apps (from the shared pinned list) and **does not show windows** launched from elsewhere.
+- An app launched from a pinned tile on the **top panel** gets its running indicator only on the top panel (its tile is not highlighted on the bottom dock and its window is not added there).
+- Everything else — launched from the **bottom dock**, desktop, Start menu, or anywhere outside FlipDock — is shown only on the bottom dock, like a regular taskbar.
+- Closing a window/restarting resets the association: if the app is later opened outside the panel, it is treated as a bottom-dock app.
+- If the setting is disabled or taskbar-replacement mode is exited, both panels show all open windows again.
+- Pinning/unpinning and dragging from either panel update both panels immediately; face flipping is synchronized.
 
-## Автоприховування верхньої панелі
+## Top-panel auto-hide
 
-Вмикається в «Налаштування…» → «Панель» → «Автоприховування верхньої панелі», у треї або в контекстному меню панелі (типово вимкнене).
+Enable it in **Settings → Panel → "Auto-hide top panel"**, from the tray, or from the panel context menu (off by default).
 
-- Панель більше не резервує місце на екрані (робоча область повна, максимізовані вікна не зменшуються) і ховається.
-- Щоб показати панель, наведіть курсор на **верхній край екрана** (перші 2 px). Вона з’являється поверх вікон як topmost-оверлей (без перерахунку робочої області), як автоприхована панель завдань Windows.
-- Коли курсор виходить із панелі (нижче її висоти), вона ховається приблизно через 0,45 с. Поки відкрите контекстне меню, календар чи інше спливаюче вікно FlipDock, панель не ховається.
-- `Ctrl+Alt+F` або трей → «Показати/Перегорнути» показують приховану панель і тримають її, доки курсор не потрапить на панель; наступні натискання перегортають сторони. Перетягування файлів на верхній край теж розкриває панель для закріплення.
-- Повноекранні застосунки, як і раніше, ховають панель. У режимі автоприховування панель **не з’являється навіть під час наведення на верхній край**, навіть якщо прапорець «Ховати панель, коли відкрито застосунок на весь екран» вимкнено; це стосується і звичайного вікна (наприклад, браузера), розгорнутого на весь екран кнопкою розгортання. Після відновлення або закриття такого вікна панель знову працює як звичайно. Нижній док у режимі заміни панелі завдань автоприховування не зачіпає — він лишається видимим.
-| Календар на місяць | клік по годиннику |
-| Показати приховану панель | `Ctrl+Alt+F` або трей → «Показати панель» |
+- The panel no longer reserves screen space (the work area is full; maximized windows do not shrink) and hides itself.
+- To reveal the panel, move the cursor to the **top edge of the screen** (first 2 px). It appears as a topmost overlay without changing the work area, like the native Windows auto-hide taskbar.
+- When the cursor leaves the panel (below its height), it retracts after about 0.45 s. While a FlipDock context menu, calendar, or another popup is open, the panel does not hide.
+- `Ctrl+Alt+F` or tray → "Show/Flip" reveals the hidden panel and keeps it visible until the cursor visits it; subsequent presses flip faces. Dragging files onto the top edge also reveals the panel for pinning.
+- Full-screen apps hide the panel as before. In auto-hide mode the panel **never appears on top-edge hover** while a full-screen app is active, even if "Hide panel when an app is full screen" is disabled. The same applies to a regular window (for example, a browser) maximized with the maximize button. After restoring or closing that window, the panel works normally again. Auto-hide does not affect the bottom dock in taskbar-replacement mode — it stays visible.
 
-Панель не краде фокус у активного застосунку (як рідна панель завдань). Коли відкрито застосунок на весь екран, FlipDock автоматично звільняє місце й ховається, а після виходу з повноекранного режиму повертається. Після перезапуску `explorer.exe` реєстрація AppBar відновлюється автоматично. Якщо Windows відмовила в реєстрації AppBar, панель працює як звичайне вікно поверх інших і показує попередження.
+| Action | How |
+|---|---|
+| Open the monthly calendar | Click the clock |
+| Show a hidden panel | `Ctrl+Alt+F` or tray → "Show panel" |
 
-## Режим заміни панелі завдань Windows
+The panel does not steal focus from the active app (like the native taskbar). When a full-screen app is open, FlipDock releases reserved space and hides; after leaving full-screen mode it returns. If `explorer.exe` restarts, the AppBar registration is restored automatically. If Windows refuses AppBar registration, the panel works as a regular topmost window and shows a warning.
 
-Типово FlipDock — додаткова панель зверху. Щоб замінити нею нижню панель завдань Windows:
+## Replacing the native Windows taskbar
 
-- **двічі клацніть по рідній панелі завдань** (по порожньому місцю або кнопках; подвійний клік по трею/годиннику ігнорується, щоб не заважати відкривати трей-програми);
-- або трей → «Замінити панель завдань FlipDock»;
-- або правий клік по фону FlipDock → «Замінити панель завдань FlipDock» / «Повернути рідну панель завдань»;
-- або «Налаштування…» → «Панель» → «Замінити нижню панель завдань Windows».
+By default, FlipDock is an additional top panel. To replace the native bottom taskbar:
 
-Що відбувається:
+- **Double-click the native taskbar** (empty area or buttons; double-clicks on the tray/clock are ignored so tray apps remain accessible);
+- or tray → "Replace taskbar with FlipDock";
+- or right-click the FlipDock background → "Replace taskbar with FlipDock" / "Restore native taskbar";
+- or **Settings → Panel → "Replace Windows bottom taskbar"**.
 
-- рідна панель завдань переводиться в автоприховування (її початковий стан запам’ятовується; якщо вона вже була автоприхована — не змінюється);
-- знизу з’являється док FlipDock з тими самими двома сторонами (програми + віджети); верхня панель лишається. Переворот (двічі клікнути по фону будь-якої панелі або `Ctrl+Alt+F`) перегортає обидві панелі синхронно;
-- під нижнім доком лишено 4 px: наведення курсора на **нижній край екрана** підіймає рідну панель завдань поверх дока (з «Пуском», пошуком, треєм). Нею можна користуватися, а щоб повернути звичайний режим — **двічі клацнути по ній**;
-- після виходу з FlipDock рідна панель завдань автоматично повертається у звичайний стан; сам режим заміни запам’ятовується й відновлюється при наступному запуску.
+What happens:
 
-## Віджети: «Система» і «Кулери ПК»
+- The native taskbar is switched to auto-hide (its original state is remembered; if it was already auto-hidden, it is left unchanged).
+- The FlipDock bottom dock appears with the same two faces (apps + widgets); the top panel remains. Flipping (double-click either panel background or `Ctrl+Alt+F`) flips both panels synchronously.
+- A 4 px strip is left below the dock: hovering the **bottom edge of the screen** raises the native taskbar above the dock (Start, search, tray). You can use it normally, and **double-clicking it** restores the normal mode.
+- On exiting FlipDock, the native taskbar is restored automatically; replacement mode itself is saved and resumed on the next launch.
 
-- **Система** (два рядки на панелі):
-  - `ЦП 6% —°   ГП 4% 32°` — завантаження й температура процесора та відеокарти;
-  - `FPS 60 · Пінг 7 мс` — FPS і пінг до `1.1.1.1` (ICMP, приблизно кожні 4 с; `—`, якщо немає відповіді).
-  - У підказці (наведення мишею): ЦП, назва й стан ГП, RAM, батарея, джерело FPS, ціль і час пінгу, підказка про права адміністратора.
-  - **FPS**: якщо запущено RTSS / MSI Afterburner і він відстежує активну гру, показується реальний FPS гри (читається зі спільної пам’яті `RTSSSharedMemoryV2`); інакше — поточна частота оновлення основного екрана, що прямо зазначено в підказці.
-- **Кулери ПК** (додається в «Налаштування…» → «Сторони й програми» → «+ Кулери»; типово є на стороні 1 у нових налаштуваннях): оберти кулерів у об/хв. Спершу кулери відеокарти (`ГП1`, `ГП2`), далі — вентилятори материнської плати/ЦП/корпусу, якщо датчики доступні. Повний список (плата, сенсор, об/хв) — у підказці.
-- **Датчики**: `LibreHardwareMonitorLib 0.9.6` (MPL-2.0) — єдина стороння бібліотека. Температура й кулери GPU працюють без спеціальних прав (NVAPI/ADL). **Температура ЦП і оберти вентиляторів материнської плати** потребують прав адміністратора: трей → «Перезапустити від імені адміністратора…» → підтвердити UAC; поточний екземпляр збереже налаштування й закриється, новий запуститься від імені адміністратора (перевірено рукостискання `--takeover`). Без цих прав показуються `—` / «немає даних», а підказка пояснює причину. Автозапуск через трей стартує звичайний (не адмін) екземпляр.
+## Widgets: System and PC Fans
 
-## Налаштування (трей → «Налаштування…» або повторний запуск)
+- **System** (two rows on the panel):
+  - `CPU 6% —°   GPU 4% 32°` — CPU and GPU load and temperature;
+  - `FPS 60 · Ping 7 ms` — FPS and ping to `1.1.1.1` (ICMP, about every 4 s; `—` if there is no reply).
+  - Hover tooltip: CPU, GPU name and state, RAM, battery, FPS source, ping target and time, administrator-rights hint.
+  - **FPS**: when RTSS / MSI Afterburner is running and tracking the active game, the real game FPS is shown (read from `RTSSSharedMemoryV2` shared memory); otherwise the current primary display refresh rate is shown, explicitly noted in the tooltip.
+- **PC Fans** (add via Settings → Faces & apps → "+ Fans"; included on face 1 in new settings): fan speeds in RPM. GPU fans come first (`GPU1`, `GPU2`), followed by motherboard/CPU/case fans when sensors are available. The full list (board, sensor, RPM) is in the tooltip.
+- **Sensors**: `LibreHardwareMonitorLib 0.9.6` (MPL-2.0) is the only third-party library. GPU temperature and fans work without special privileges (NVAPI/ADL). **CPU temperature and motherboard fan speeds** require administrator rights: tray → "Restart as administrator…" → confirm UAC; the current instance saves settings and exits, and the new one starts elevated (`--takeover` handshake verified). Without those rights, `—` / "no data" is shown and the tooltip explains why. Autostart from the tray launches the regular (non-admin) instance.
 
-- **Панель** — висота 36–96 DIP (типово 52), стилі верхньої панелі й нижнього дока (капсула / окремі плитки), приховування на весь екран, заміна нижньої панелі завдань, автоприховування верхньої панелі, гаряча комбінація (захоплення комбінації; якщо вона зайнята іншою програмою — стара лишається робочою), тема: Системна / Темна / Світла.
-- **Сторони й програми** — назва сторони; закріплені програми (додати з каталогу меню «Пуск» і застосунків Store, «Огляд…» для `.exe`/`.lnk`, прибрати, змінити порядок); віджети (**годинник і календар**, **система**: ЦП/ГП, температури, FPS, пінг; **кулери ПК**: об/хв) — додати, прибрати, порядок. Зміни застосовуються кнопкою «Зберегти»; «Закрити» без збереження відкидає все.
-- **Загальні** — автозапуск (`HKCU\...\Run`), шляхи до налаштувань і журналу.
+## Settings (tray → "Settings…" or relaunching FlipDock)
 
-## Дані
+- **Panel** — height 36–96 DIP (default 52), top-panel and bottom-dock styles (Capsule / Individual tiles), hide in full screen, replace the native bottom taskbar, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
+- **Faces & apps** — face title; pinned apps (add from the Start Menu/Store catalog, "Browse…" for `.exe`/`.lnk`, remove, reorder); widgets (**clock & calendar**, **system**: CPU/GPU, temperatures, FPS, ping; **PC fans**: RPM) — add, remove, reorder. Changes apply with "Save"; "Close" without saving discards them.
+- **General** — autostart (`HKCU\...\Run`), settings and log file paths.
 
-- `%APPDATA%\FlipDock\settings.json` — налаштування (атомарний запис; пошкоджений файл переноситься в `*.corrupt`, застосовуються типові значення + попередження);
-- `%LOCALAPPDATA%\FlipDock\logs\app.log` — журнал (ротація після ~1 МБ).
+## Data
 
-## Збірка й тести
+- `%APPDATA%\FlipDock\settings.json` — settings (atomic writes; a corrupt file is moved to `*.corrupt` and defaults are applied with a warning);
+- `%LOCALAPPDATA%\FlipDock\logs\app.log` — application log (rotates after about 1 MB).
 
-Потрібні .NET 10 SDK і Windows 11 x64.
+## Build and tests
+
+Requires .NET 10 SDK and Windows 11 x64.
 
 ```powershell
 dotnet test FlipDock.slnx --nologo -v q
 dotnet run --project src\FlipDock.App\FlipDock.App.csproj
-.\tools\publish.ps1     # self-contained single-file exe у dist\
-.\tools\make-icon.ps1   # перегенерувати Assets\FlipDock.ico/.png
+.\tools\publish.ps1     # self-contained single-file exe in dist\
+.\tools\make-icon.ps1   # regenerate Assets\FlipDock.ico/.png
 ```
 
-Структура:
+Project structure:
 
-- `src\FlipDock.Core` — моделі налаштувань і нормалізація, сховище, гарячі комбінації, побудова команд запуску, групування вікон і композиція кнопок сторони, типи віджетів, календарна сітка;
-- `src\FlipDock.App` — WPF-вікно панелі (AppBar, переворот, контекстні меню), `FaceView`, віджети (годинник + календар, система з датчиками, кулери ПК), служби (каталог програм, іконки, трекер вікон, активація вікон, повноекранний режим, гаряча клавіша, трей, теми, автозапуск, `NativeTaskbar` для автоприховування рідної панелі, `TaskbarWatcher` для подвійного кліку по ній, `HardwareMonitorService` на LibreHardwareMonitor, `FpsProvider` — RTSS або частота оновлення екрана), вікно налаштувань;
-- `tests\FlipDock.Tests` — модульні тести (xUnit): 57 тестів (налаштування, стилі панелей, пошук/запуск, композиція кнопок, календар, закріплення з панелі та перетягуванням, перетягування плиток на панелі, бейджі запущених програм, розподіл відкритих вікон між панелями, повноекранне приховування, завершення процесів).
+- `src\FlipDock.Core` — settings models and normalization, settings store, hotkeys, launch command builder, window grouping and face button composition, widget types, calendar grid;
+- `src\FlipDock.App` — WPF panel window (AppBar, flip animation, context menus), `FaceView`, widgets (clock + calendar, system sensors, PC fans), services (app catalog, icons, window tracker, window activation, fullscreen detection, hotkey, tray, themes, autostart, `NativeTaskbar` for native taskbar auto-hide, `TaskbarWatcher` for double-clicking it, `HardwareMonitorService` based on LibreHardwareMonitor, `FpsProvider` — RTSS or display refresh rate), settings window;
+- `tests\FlipDock.Tests` — xUnit tests: 57 tests (settings, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, process termination).
 
-## Перевірено вручну
+## Manually verified
 
-- Панель закріплюється зверху (робоча область зменшується на 52 px), максимізовані вікна не заходять під неї; рідна панель завдань знизу працює.
-- Переворот гарячою клавішею `Ctrl+Alt+F` і подвійним кліком по фону; активна сторона зберігається в `settings.json`.
-- Різні набори програм і віджетів на двох сторонах; іконки програм, лічильники годинника й системи оновлюються.
-- Запущені вікна з’являються як кнопки: клік згортає активне вікно, повторний клік розгортає й активує його.
-- Повноекранне вікно: панель ховається й звільняє місце (робоча область зверху 0), після закриття повертається (52 px).
-- Вікно налаштувань відкривається повторним запуском; збереження застосовує тему/налаштування й перереєстровує панель; теми Dark і Light перевірено.
-- Другий екземпляр не запускається, а відкриває налаштування першого.
-- Режим заміни панелі завдань: подвійний клік по рідній панелі → вона автоприховується, знизу з’являється док FlipDock (робоча область 52 px зверху + 56 px знизу); наведення на нижній край підіймає рідну панель поверх дока; подвійний клік по ній повертає рідну панель (робоча область знову 52 px зверху) і закриває нижній док; переворот двічі кліком по фону нижнього дока перегортає обидві панелі.
-- Кнопки на панелі: маленькі іконки-бейджі закріплення/закриття при наведенні прибрано; дії доступні в контекстному меню (закріпити, закрити, завершити), середній клік по плитці закриває вікно (перевірено на Калькуляторі).
-- Перетягування файлів на панель закріплює `.exe`/`.lnk` на активній стороні й показує підказку «Відпустіть, щоб закріпити…»; непідтримувані файли повідомляються тостом (перевірено тестами `PanelViewModelTests` / `FaceEditingTests`).
-- Датчики (без прав адміністратора, Ryzen 7 5800X + RTX 4070): системний віджет показував `ЦП 6% —°   ГП 4% 32°` і `FPS 60 · Пінг 7 мс`; віджет «Кулери ПК» — `ГП1 1474 · ГП2 1483`; температура ЦП і кулери материнської плати без адмін-прав показуються як `—` / «немає даних». Рукостискання перезапуску `--takeover` (вихід старого екземпляра й старт нового) перевірено.
-- Автоприховування: увімкнення з контекстного меню знімає резервування (робоча область зверху 0), наведення на верхній край показує панель, вихід курсора ховає її за ~0,45 с; вимкнення повертає панель на місце.
-- Розділення відкритих програм (режим заміни панелі + налаштування увімкнене): верхня панель показувала лише 6 закріплених плиток без відкритих вікон; нижній док — 6 закріплених + запущені OpenCode/Requests/Brave. Калькулятор, запущений із верхньої панелі, мав кнопку закриття лише зверху (закритий нею) і не мав індикатора знизу; зовнішній `charmap.exe` з’явився лише знизу; Notepad++, запущений із нижнього дока, мав кнопку закриття лише знизу. Закріплення програми з нижнього дока одразу додало плитку на верхню панель.
-- Компактні стилі: перевірено змішані варіанти «верх — капсула / низ — окремі плитки» і навпаки, темну й світлу теми; капсула обіймає лише вміст і центрується, плитки мають окремий заокруглений фон. Правий клік по прозорій частині панелі відкриває меню FlipDock; закрити запущену програму можна правим кліком → «Закрити вікно»; список із 50 закріплених програм лишається в межах екрана й прокручується. У вікні налаштувань обидва селектори стилю показують збережені значення.
-- Повноекранний застосунок + автоприховування: за вимкненого прапорця «Ховати панель, коли відкрито застосунок на весь екран» наведення на верхній край не показувало панель, поки відкрито повноекранне вікно; після його закриття панель знову з’являлася на наведення.
-- Розгорнуте вікно (кнопка розгортання, наприклад у браузері) + автоприховування: наведення на верхній край не показувало верхню панель, поки вікно розгорнуто; після відновлення вікна панель знову з’являлася.
-- Перетягування плиток на панелі: перетягнув першу закріплену іконку в кінець — порядок одразу змінився й зберігся в `settings.json`; клік по іконці не спрацьовував як запуск.
-- Контекстне меню програми: для запущеної Synology Note Station показано «Закріпити…», «Закрити вікно», «Завершити програму»; «Завершити програму» на тестовому Notepad закрило процес повністю.
+- The panel docks at the top (work area reduced by 52 px); maximized windows do not go underneath it; the native taskbar at the bottom works.
+- Flipping with the `Ctrl+Alt+F` hotkey and by double-clicking the background; the active face is saved in `settings.json`.
+- Different app and widget sets on both faces; app icons, clock and system counters update.
+- Running windows appear as buttons: click minimizes the active window, clicking again restores and activates it.
+- Full-screen window: the panel hides and releases its space (top work area 0) and returns after closing (52 px).
+- The settings window opens on relaunching FlipDock; saving applies the theme/settings and re-registers the panel; Dark and Light themes verified.
+- A second instance does not start; it opens the settings of the first one.
+- Taskbar-replacement mode: double-clicking the native taskbar makes it auto-hide and adds the FlipDock bottom dock (work area 52 px at top + 56 px at bottom); hovering the bottom edge raises the native taskbar above the dock; double-clicking it restores the native taskbar (work area back to 52 px at top) and closes the bottom dock; double-clicking the bottom dock background flips both panels.
+- Panel buttons: small hover pin/close badges were removed; actions are available in the right-click menu (pin, close, terminate); middle-clicking a tile closes the window (verified with Calculator).
+- Dragging files onto the panel pins `.exe`/`.lnk` on the active face and shows the "Drop to pin…" hint; unsupported files are reported with a toast (covered by `PanelViewModelTests` / `FaceEditingTests`).
+- Sensors (without admin rights, Ryzen 7 5800X + RTX 4070): the system widget showed `CPU 6% —°   GPU 4% 32°` and `FPS 60 · Ping 7 ms`; the PC Fans widget showed `GPU1 1474 · GPU2 1483`; CPU temperature and motherboard fans are shown as `—` / "no data" without admin rights. The `--takeover` relaunch handshake (exit old instance, start new one) is verified.
+- Auto-hide: enabling it from the context menu removes the reservation (top work area 0), hovering the top edge shows the panel, moving the cursor away retracts it after about 0.45 s; disabling it restores the panel.
+- Splitting open apps (taskbar-replacement mode + setting enabled): the top panel showed only 6 pinned tiles with no open windows; the bottom dock showed 6 pinned apps + running OpenCode/Requests/Brave. Calculator launched from the top panel had its close button only on top (closed with it) and no indicator on the bottom; external `charmap.exe` appeared only on the bottom; Notepad++ launched from the bottom dock had its close button only on the bottom. Pinning an app from the bottom dock immediately added its tile to the top panel.
+- Compact styles: mixed "top — Capsule / bottom — Individual tiles" and vice versa verified in dark and light themes; the capsule wraps only the content and is centered, tiles have their own rounded background. Right-clicking the transparent part of the panel opens the FlipDock menu; closing a running app works via right-click → "Close window"; a list of 50 pinned apps stays within the screen and scrolls. Both style selectors in Settings show the saved values.
+- Full-screen app + auto-hide: with "Hide panel when an app is full screen" disabled, hovering the top edge did not show the panel while a full-screen window was open; after closing it, the panel appeared on hover again.
+- Maximized window (maximize button, e.g. a browser) + auto-hide: hovering the top edge did not show the top panel while the window was maximized; after restoring the window, the panel appeared again.
+- Dragging tiles on the panel: dragged the first pinned icon to the end — the order changed immediately and was saved in `settings.json`; clicking the icon did not launch it.
+- App context menu: a running Synology Note Station showed "Pin…", "Close window", "Terminate app"; "Terminate app" on a test Notepad closed the process completely.
 
-## Відомі обмеження й далі
+## Known limitations and roadmap
 
-- Панель працює лише на верхньому/нижньому краї основного монітора; інші краї/монітори — у наступних версіях.
-- Автоприховування стосується верхньої панелі; нижній док у режимі заміни панелі завдань лишається постійно видимим (рідна панель завдань під ним автоприхована).
-- «Пуск», системний трей і перемикання мов лишаються в рідній панелі завдань; у режимі заміни вона автоприхована й доступна наведенням на нижній край екрана (або через `Win`, якщо Windows відкриває «Пуск»).
-- Якщо примусово завершити FlipDock у режимі заміни, рідна панель завдань лишиться автоприхованою, доки не запустити FlipDock знову (режим відновиться) або не вимкнути автоприховування в параметрах Windows. Звичайний вихід через трей/меню повертає рідну панель одразу.
-- Подвійний клік по рідній панелі в зоні трею/годинника не перемикає режим (щоб не заважати відкривати трей-програми).
-- Список кількох вікон однієї програми — текстовий, без мініатюр DWM.
-- Віджети: годинник+календар, система (ЦП/ГП, температури, FPS, пінг), кулери ПК. Погода, медіа (GSMTC), нотатки — далі.
-- Температура ЦП і кулери материнської плати без прав адміністратора недоступні (обмеження драйвера датчиків); FPS гри показується лише за запущеного RTSS/Afterburner, інакше — частота оновлення екрана.
-- UWP-застосунки групуються за AUMID; класичні — за шляхом .exe.
+- The panel only supports the top/bottom edge of the primary monitor; other edges/monitors are planned for future versions.
+- Auto-hide applies to the top panel; the bottom dock in taskbar-replacement mode stays visible (the native taskbar beneath it is auto-hidden).
+- Start, the system tray and language switching remain in the native taskbar; in replacement mode it is auto-hidden and available by hovering the bottom edge of the screen (or via `Win` if Windows opens Start).
+- If FlipDock is force-terminated in replacement mode, the native taskbar stays auto-hidden until FlipDock starts again (the mode resumes) or auto-hide is disabled in Windows settings. Normal exit from the tray/menu restores the native taskbar immediately.
+- Double-clicking the native taskbar in the tray/clock area does not toggle replacement mode (to avoid interfering with tray apps).
+- The multi-window list is text-only, without DWM thumbnails.
+- Widgets: clock+calendar, system (CPU/GPU, temperatures, FPS, ping), PC fans. Weather, media (GSMTC), and notes are planned.
+- CPU temperature and motherboard fan speeds are unavailable without administrator rights (sensor driver limitation); game FPS is shown only with RTSS/Afterburner running, otherwise the display refresh rate is shown.
+- UWP apps are grouped by AUMID; classic apps by executable path.
