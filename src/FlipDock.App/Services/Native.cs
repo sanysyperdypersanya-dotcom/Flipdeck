@@ -237,6 +237,9 @@ internal static class Native
     [DllImport("user32.dll")]
     public static extern int GetSystemMetrics(int index);
 
+    [DllImport("user32.dll")]
+    public static extern bool GetCursorPos(out POINT point);
+
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();
 

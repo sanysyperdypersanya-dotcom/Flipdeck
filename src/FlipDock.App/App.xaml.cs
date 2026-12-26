@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using FlipDock.App.Services;
@@ -13,6 +14,9 @@ namespace FlipDock.App;
 
 public partial class App : Application
 {
+    private const int AutoHideHotZonePx = 2;
+    private const long AutoHideGraceMs = 450;
+
     private SingleInstance? _singleInstance;
     private SettingsStore? _store;
     private AppSettings _settings = new();
@@ -27,6 +31,9 @@ public partial class App : Application
     private TrayService? _tray;
     private TaskbarWatcher? _taskbarWatcher;
     private DispatcherTimer? _taskbarPeekTimer;
+    private DispatcherTimer? _autoHideTimer;
+    private long _autoHideHideAt;
+    private bool _autoHideSticky;
     private SettingsWindow? _settingsWindow;
     private bool _freshSettings;
     private bool _seeded;
@@ -105,6 +112,7 @@ public partial class App : Application
         _tray.ShowHideRequested += () => SetUserHidden(!_userHidden);
         _tray.FlipRequested += HandleFlipAction;
         _tray.ReplaceTaskbarRequested += ToggleReplaceTaskbar;
+        _tray.AutoHideToggleRequested += ToggleTopAutoHide;
         _tray.SettingsRequested += OpenSettings;
         _tray.AutostartRequested += () => Dispatcher.BeginInvoke(new Action(ToggleAutostartFromTray));
         _tray.ExitRequested += ExitApplication;
@@ -133,6 +141,7 @@ public partial class App : Application
             warnings.Add(hotkeyError ?? "Не вдалося зареєструвати гарячу клавішу.");
         }
 
+        _panel.SetAutoHideMode(_settings.Panel.AutoHideTop);
         _panel.ShowDock();
 
         // Replace-taskbar mode: resume it if it was on, or undo a forced auto-hide left behind by a crash.
@@ -173,6 +182,10 @@ public partial class App : Application
             _taskbarPeekTimer.Start();
         }
 
+        _autoHideTimer = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(80) };
+        _autoHideTimer.Tick += (_, _) => UpdateTopAutoHide();
+        ApplyTopAutoHideMode();
+
         _tray.SetPanelVisible(!_userHidden);
         _tray.SetReplaceModeChecked(_replaceTaskbar);
         _tray.SetAutostartState(SafeAutostartEnabled());
@@ -203,6 +216,8 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         RestoreNativeTaskbarForExit();
+        _autoHideTimer?.Stop();
+        _autoHideTimer = null;
         _taskbarPeekTimer?.Stop();
         _taskbarPeekTimer = null;
         _taskbarWatcher?.Dispose();
@@ -228,7 +243,9 @@ public partial class App : Application
         window.FlipGesture += FlipAll;
         window.DockedVisibilityChanged += UpdatePanelActive;
         window.ReplaceModeRequested += ToggleReplaceTaskbar;
+        window.AutoHideToggleRequested += ToggleTopAutoHide;
         window.ReplaceModeEnabled = _replaceTaskbar;
+        window.AutoHideChecked = _settings.Panel.AutoHideTop;
     }
 
     /// <summary>Widgets keep running while at least one FlipDock bar (top or bottom dock) is visible.</summary>
@@ -246,21 +263,49 @@ public partial class App : Application
         }
 
         _userHidden = hidden;
+        if (hidden)
+        {
+            _panel?.SetPeekVisible(false);
+            _autoHideHideAt = 0;
+        }
+
         _panel?.SetUserHidden(hidden);
         _bottomDock?.SetUserHidden(hidden);
+        if (!hidden && _settings.Panel.AutoHideTop)
+        {
+            // An explicit "show" (tray / hotkey) reveals the auto-hidden bar and keeps it until the cursor visits it.
+            _panel?.SetPeekVisible(true);
+            _autoHideSticky = true;
+            _autoHideHideAt = 0;
+        }
+
         _tray?.SetPanelVisible(!hidden);
     }
 
     /// <summary>Hotkey and tray "flip": reveal hidden bars first, then flip every visible bar in sync.</summary>
     private void HandleFlipAction()
     {
+        if (_exiting || _panel is null)
+        {
+            return;
+        }
+
         if (_userHidden)
         {
             SetUserHidden(false);
             return;
         }
 
-        if (_panel is null || !_panel.IsDockedVisible)
+        if (_settings.Panel.AutoHideTop && !_panel.IsDockedVisible)
+        {
+            // Retracted auto-hide bar: the first hotkey press reveals it (and keeps it until the cursor visits it); subsequent presses flip.
+            _panel.SetPeekVisible(true);
+            _autoHideSticky = true;
+            _autoHideHideAt = 0;
+            return;
+        }
+
+        if (!_panel.IsDockedVisible)
         {
             return; // hidden by a full-screen app
         }
@@ -392,9 +437,153 @@ public partial class App : Application
         dock.FlipGesture -= FlipAll;
         dock.DockedVisibilityChanged -= UpdatePanelActive;
         dock.ReplaceModeRequested -= ToggleReplaceTaskbar;
+        dock.AutoHideToggleRequested -= ToggleTopAutoHide;
         dock.UserHideRequested = null;
         dock.AllowClose();
         dock.Close();
+    }
+
+    // ---------- Auto-hide of the top bar ----------
+
+    private void ToggleTopAutoHide()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        _settings.Panel.AutoHideTop = !_settings.Panel.AutoHideTop;
+        SaveSettings();
+        ApplyTopAutoHideMode();
+        AppLog.Info(_settings.Panel.AutoHideTop
+            ? "Автоприховування верхньої панелі увімкнено"
+            : "Автоприховування верхньої панелі вимкнено");
+        _tray?.ShowBalloon(_settings.Panel.AutoHideTop
+            ? "Автоприховування увімкнено: наведіть курсор на верхній край екрана, щоб показати панель."
+            : "Автоприховування вимкнено: панель знову закріплена зверху.");
+    }
+
+    private void ApplyTopAutoHideMode()
+    {
+        var enabled = _settings.Panel.AutoHideTop;
+        _panel?.SetAutoHideMode(enabled);
+        _panel?.SetAutoHideChecked(enabled);
+        _bottomDock?.SetAutoHideChecked(enabled);
+        _tray?.SetAutoHideChecked(enabled);
+
+        if (enabled && !_exiting && _panel is not null)
+        {
+            _autoHideHideAt = 0;
+            _autoHideSticky = false;
+            _autoHideTimer?.Start();
+            UpdateTopAutoHide();
+        }
+        else
+        {
+            _autoHideTimer?.Stop();
+            _autoHideHideAt = 0;
+            _autoHideSticky = false;
+        }
+    }
+
+    /// <summary>
+    /// Polls the cursor while auto-hide is enabled: reveals the top bar when the cursor touches the top
+    /// edge of the primary monitor and retracts it after a short grace period once the cursor leaves
+    /// (never while a menu or popup holds mouse capture).
+    /// </summary>
+    private void UpdateTopAutoHide()
+    {
+        if (_exiting || _panel is null || !_settings.Panel.AutoHideTop || _userHidden)
+        {
+            return;
+        }
+
+        if (!Native.GetCursorPos(out var point))
+        {
+            return;
+        }
+
+        var screenWidth = Native.GetSystemMetrics(0); // SM_CXSCREEN
+        var onPrimary = point.X >= 0 && point.X < screenWidth;
+
+        if (!_panel.IsDockedVisible)
+        {
+            _autoHideSticky = false;
+            if (onPrimary && point.Y >= 0 && point.Y <= AutoHideHotZonePx)
+            {
+                _panel.SetPeekVisible(true);
+                _autoHideHideAt = 0;
+            }
+
+            return;
+        }
+
+        var panelBottom = PanelBottomPx(_panel);
+        var inside = onPrimary && point.Y >= 0 && point.Y <= panelBottom;
+        if (inside)
+        {
+            // The cursor reached the revealed bar; from now on normal "leave to hide" applies.
+            _autoHideSticky = false;
+            _autoHideHideAt = 0;
+            return;
+        }
+
+        if (_autoHideSticky || PopupsOpen())
+        {
+            _autoHideHideAt = 0;
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        if (_autoHideHideAt == 0)
+        {
+            _autoHideHideAt = now + AutoHideGraceMs;
+            return;
+        }
+
+        if (now >= _autoHideHideAt)
+        {
+            _autoHideHideAt = 0;
+            _panel.SetPeekVisible(false);
+        }
+    }
+
+    /// <summary>True while one of FlipDock's own popups (context menu, window list, calendar) is open.</summary>
+    private bool PopupsOpen()
+    {
+        if ((_panel?.HasOpenMenu ?? false) || (_bottomDock?.HasOpenMenu ?? false))
+        {
+            return true;
+        }
+
+        if (_panelVm is null)
+        {
+            return false;
+        }
+
+        foreach (var face in _panelVm.Faces)
+        {
+            foreach (var widget in face.Widgets)
+            {
+                if (widget is ClockWidgetViewModel { IsCalendarOpen: true })
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static int PanelBottomPx(PanelWindow panel)
+    {
+        var hwnd = new WindowInteropHelper(panel).Handle;
+        if (hwnd != IntPtr.Zero && Native.GetWindowRect(hwnd, out var rect))
+        {
+            return rect.Bottom;
+        }
+
+        return 52;
     }
 
     /// <summary>
@@ -678,6 +867,7 @@ public partial class App : Application
             SetReplaceMode(_settings.Panel.ReplaceTaskbar, announce: false, resume: false);
         }
 
+        ApplyTopAutoHideMode();
         return null;
     }
 
@@ -741,6 +931,7 @@ public partial class App : Application
         AppLog.Info("Вихід FlipDock");
 
         RestoreNativeTaskbarForExit();
+        _autoHideTimer?.Stop();
 
         var settingsWindow = _settingsWindow;
         _settingsWindow = null;
@@ -755,6 +946,7 @@ public partial class App : Application
             bottom.FlipGesture -= FlipAll;
             bottom.DockedVisibilityChanged -= UpdatePanelActive;
             bottom.ReplaceModeRequested -= ToggleReplaceTaskbar;
+            bottom.AutoHideToggleRequested -= ToggleTopAutoHide;
             bottom.AllowClose();
             bottom.Close();
         }
@@ -768,6 +960,7 @@ public partial class App : Application
             panel.FlipGesture -= FlipAll;
             panel.DockedVisibilityChanged -= UpdatePanelActive;
             panel.ReplaceModeRequested -= ToggleReplaceTaskbar;
+            panel.AutoHideToggleRequested -= ToggleTopAutoHide;
             panel.AllowClose();
             panel.Close();
         }

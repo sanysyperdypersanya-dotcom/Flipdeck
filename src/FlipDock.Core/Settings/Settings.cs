@@ -23,6 +23,9 @@ public sealed class PanelSettings
 
     public bool HideInFullscreen { get; set; } = true;
 
+    /// <summary>When true FlipDock retracts the top bar (no work-area reservation) and reveals it on top-edge hover.</summary>
+    public bool AutoHideTop { get; set; }
+
     /// <summary>When true the FlipDock dock replaces the native taskbar at the bottom (native taskbar is auto-hidden).</summary>
     public bool ReplaceTaskbar { get; set; }
 

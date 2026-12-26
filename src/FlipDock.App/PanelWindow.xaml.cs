@@ -41,6 +41,8 @@ public partial class PanelWindow : Window
     private bool _isFlipping;
     private bool _userHidden;
     private bool _dockedVisible;
+    private bool _peekVisible = true;
+    private int _openMenus;
     private bool _allowClose;
 
     public PanelWindow(PanelViewModel viewModel, AppSettings settings, DockEdge edge = DockEdge.Top)
@@ -77,7 +79,58 @@ public partial class PanelWindow : Window
     /// <summary>Set by App; controls the wording of the taskbar-replacement context menu item.</summary>
     public bool ReplaceModeEnabled { get; set; }
 
+    /// <summary>Set by App; controls the wording of the auto-hide context menu item.</summary>
+    public bool AutoHideChecked { get; set; }
+
+    /// <summary>True while the top bar is in auto-hide mode (retracted by default, revealed as a non-reserving peek).</summary>
+    public bool AutoHideMode { get; private set; }
+
     public void SetReplaceModeEnabled(bool enabled) => ReplaceModeEnabled = enabled;
+
+    public void SetAutoHideChecked(bool enabled) => AutoHideChecked = enabled;
+
+    /// <summary>Switches between the normal reserved AppBar and the auto-hide overlay mode.</summary>
+    public void SetAutoHideMode(bool enabled)
+    {
+        if (AutoHideMode == enabled)
+        {
+            return;
+        }
+
+        var wasVisible = _dockedVisible;
+        AutoHideMode = enabled;
+        _peekVisible = !enabled;
+        if (!_shown)
+        {
+            return;
+        }
+
+        _dockedVisible = false;
+        if (!enabled)
+        {
+            // Leaving auto-hide: normal reserved AppBar evaluation shows the bar again when allowed.
+            RefreshFullscreenState();
+            return;
+        }
+
+        // Entering auto-hide: always retract (the window may currently be a reserved AppBar).
+        AppLog.Info($"Панель [{_edge}]: видимість → False (автоприховування увімкнено, панель згорнуто)");
+        _appBar.Hide();
+        if (wasVisible)
+        {
+            DockedVisibilityChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Shows or retracts the bar in auto-hide mode (ignored in normal mode).</summary>
+    public void SetPeekVisible(bool visible)
+    {
+        _peekVisible = visible;
+        if (_shown && AutoHideMode)
+        {
+            RefreshFullscreenState();
+        }
+    }
 
     /// <summary>Called by the context menu "Сховати панель"; App hides all FlipDock bars.</summary>
     public Action<bool>? UserHideRequested { get; set; }
@@ -85,6 +138,9 @@ public partial class PanelWindow : Window
     public bool IsUserHidden => _userHidden;
 
     public bool IsDockedVisible => _dockedVisible;
+
+    /// <summary>True while a context menu opened from this bar is still open (used by auto-hide).</summary>
+    public bool HasOpenMenu => _openMenus > 0;
 
     public event Action? SettingsRequested;
 
@@ -98,6 +154,9 @@ public partial class PanelWindow : Window
 
     /// <summary>Toggling replacement of the native taskbar from the context menu.</summary>
     public event Action? ReplaceModeRequested;
+
+    /// <summary>Toggling auto-hide of the top bar from the context menu.</summary>
+    public event Action? AutoHideToggleRequested;
 
     public void ShowDock()
     {
@@ -115,6 +174,12 @@ public partial class PanelWindow : Window
 
         _dockedVisible = false;
         RefreshFullscreenState();
+        if (!_dockedVisible)
+        {
+            // The window was just shown by WPF.Show() but RefreshFullscreenState saw no state change;
+            // make sure it is really hidden (auto-hide retracted, fullscreen app, tray hide).
+            _appBar.Hide();
+        }
     }
 
     public void UpdateSettings(AppSettings settings)
@@ -158,15 +223,34 @@ public partial class PanelWindow : Window
             AppLog.Error("Помилка перевірки повноекранного режиму", ex);
         }
 
-        var shouldShow = !_userHidden && !fullscreen;
+        var available = !_userHidden && !fullscreen;
+        if (!available)
+        {
+            // Retract on fullscreen / tray hide; after that the user must hover the edge again.
+            _peekVisible = false;
+        }
+
+        // Normal mode: reserved AppBar while allowed. Auto-hide mode: non-reserving peek overlay only while revealed.
+        var shouldShow = AutoHideMode ? (available && _peekVisible) : available;
         if (shouldShow == _dockedVisible)
         {
             return;
         }
 
         _dockedVisible = shouldShow;
-        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={fullscreen})");
-        if (shouldShow)
+        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={fullscreen}, автоприховування={(AutoHideMode ? "увімк" : "вимк")})");
+        if (AutoHideMode)
+        {
+            if (shouldShow)
+            {
+                _appBar.ShowPeek(_settings.Panel.Height);
+            }
+            else
+            {
+                _appBar.Hide();
+            }
+        }
+        else if (shouldShow)
         {
             _appBar.Show(_settings.Panel.Height);
         }
@@ -299,9 +383,7 @@ public partial class PanelWindow : Window
         if (button?.DataContext is BarItemViewModel item)
         {
             var menu = BuildItemMenu(item);
-            menu.PlacementTarget = button;
-            menu.Placement = PlacementMode.MousePoint;
-            menu.IsOpen = true;
+            OpenMenu(menu, button, PlacementMode.MousePoint);
             e.Handled = true;
             return;
         }
@@ -313,10 +395,30 @@ public partial class PanelWindow : Window
         }
 
         var background = BuildBackgroundMenu();
-        background.PlacementTarget = this;
-        background.Placement = PlacementMode.MousePoint;
-        background.IsOpen = true;
+        OpenMenu(background, this, PlacementMode.MousePoint);
         e.Handled = true;
+    }
+
+    private void OpenMenu(ContextMenu menu, UIElement placementTarget, PlacementMode placement)
+    {
+        _openMenus++;
+        menu.Closed += OnContextMenuClosed;
+        menu.PlacementTarget = placementTarget;
+        menu.Placement = placement;
+        menu.IsOpen = true;
+    }
+
+    private void OnContextMenuClosed(object? sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu)
+        {
+            menu.Closed -= OnContextMenuClosed;
+        }
+
+        if (_openMenus > 0)
+        {
+            _openMenus--;
+        }
     }
 
     private ContextMenu BuildBackgroundMenu()
@@ -328,6 +430,9 @@ public partial class PanelWindow : Window
         menu.Items.Add(MenuItemFor(
             ReplaceModeEnabled ? "Повернути рідну панель завдань" : "Замінити панель завдань FlipDock",
             () => ReplaceModeRequested?.Invoke()));
+        menu.Items.Add(MenuItemFor(
+            AutoHideChecked ? "Вимкнути автоприховування верхньої панелі" : "Увімкнути автоприховування верхньої панелі",
+            () => AutoHideToggleRequested?.Invoke()));
         menu.Items.Add(MenuItemFor("Налаштування…", () => SettingsRequested?.Invoke()));
         menu.Items.Add(MenuItemFor("Вихід", () => ExitRequested?.Invoke()));
         return menu;
@@ -392,9 +497,7 @@ public partial class PanelWindow : Window
 
         menu.Items.Add(Divider());
         menu.Items.Add(MenuItemFor("Закрити вікна", () => _vm.CloseItem(item)));
-        menu.PlacementTarget = anchor ?? this;
-        menu.Placement = PlacementMode.Bottom;
-        menu.IsOpen = true;
+        OpenMenu(menu, anchor ?? this, PlacementMode.Bottom);
     }
 
     private MenuItem MenuItemFor(string header, Action action, string? gesture = null)

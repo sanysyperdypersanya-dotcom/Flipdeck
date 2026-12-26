@@ -36,6 +36,7 @@ public sealed class ClockWidgetViewModel : WidgetViewModelBase
     private readonly DispatcherTimer _timer;
     private string _timeText = string.Empty;
     private string _dateText = string.Empty;
+    private bool _isCalendarOpen;
 
     public ClockWidgetViewModel()
     {
@@ -56,6 +57,13 @@ public sealed class ClockWidgetViewModel : WidgetViewModelBase
     {
         get => _dateText;
         private set => SetProperty(ref _dateText, value);
+    }
+
+    /// <summary>True while the calendar flyout is open; auto-hide keeps the bar visible meanwhile.</summary>
+    public bool IsCalendarOpen
+    {
+        get => _isCalendarOpen;
+        set => SetProperty(ref _isCalendarOpen, value);
     }
 
     protected override void OnActiveChanged(bool active)

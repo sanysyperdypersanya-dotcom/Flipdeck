@@ -37,6 +37,7 @@ public sealed class AppBarService : IDisposable
     private bool _visible;
     private bool _pendingRedock;
     private bool _applying;
+    private bool _peekOnly;
     private bool _fallbackWarned;
     private int _heightDip = 52;
 
@@ -59,11 +60,12 @@ public sealed class AppBarService : IDisposable
 
     public bool IsFallback { get; private set; }
 
-    /// <summary>Docks and shows the window at the top edge; height is in DIPs.</summary>
+    /// <summary>Docks and shows the window at the top/bottom edge with a work-area reservation; height is in DIPs.</summary>
     public void Show(int heightDip)
     {
         _heightDip = heightDip;
         _visible = true;
+        _peekOnly = false;
 
         if (!EnsureRegistered() || !Dock(heightDip))
         {
@@ -78,10 +80,42 @@ public sealed class AppBarService : IDisposable
             Native.SwpNoMove | Native.SwpNoSize | Native.SwpNoActivate);
     }
 
-    /// <summary>Removes the reservation and hides the window (fullscreen app, tray hide, shutdown).</summary>
+    /// <summary>
+    /// Auto-hide peek: releases any work-area reservation and shows the window at the top edge as a
+    /// plain topmost overlay (like the native taskbar peeking out on hover).
+    /// </summary>
+    public void ShowPeek(int heightDip)
+    {
+        if (_bottom)
+        {
+            Show(heightDip);
+            return;
+        }
+
+        _heightDip = heightDip;
+        _visible = true;
+        _peekOnly = true;
+        IsFallback = false;
+        IsReserved = false;
+        RemoveBar();
+
+        var monitor = PrimaryMonitorRect();
+        var heightPx = HeightPixels(heightDip);
+        Native.SetWindowPos(
+            _hwnd,
+            Native.HwndTopmost,
+            monitor.Left,
+            monitor.Top,
+            monitor.Right - monitor.Left,
+            heightPx,
+            Native.SwpShowWindow | Native.SwpNoActivate);
+    }
+
+    /// <summary>Removes the reservation and hides the window (fullscreen app, auto-hide retract, tray hide, shutdown).</summary>
     public void Hide()
     {
         _visible = false;
+        _peekOnly = false;
         IsReserved = false;
         RemoveBar();
         Native.ShowWindow(_hwnd, Native.SwHide);
@@ -282,6 +316,12 @@ public sealed class AppBarService : IDisposable
             _pendingRedock = false;
             if (!_visible)
             {
+                return;
+            }
+
+            if (_peekOnly)
+            {
+                ShowPeek(_heightDip);
                 return;
             }
 

@@ -6,6 +6,7 @@ public sealed class TrayService : IDisposable
     private readonly System.Windows.Forms.NotifyIcon _icon;
     private readonly System.Windows.Forms.ToolStripMenuItem _toggleItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _replaceTaskbarItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _autoHideItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _autostartItem;
 
     public TrayService()
@@ -26,6 +27,13 @@ public sealed class TrayService : IDisposable
         };
         _replaceTaskbarItem.Click += (_, _) => ReplaceTaskbarRequested?.Invoke();
         menu.Items.Add(_replaceTaskbarItem);
+
+        _autoHideItem = new System.Windows.Forms.ToolStripMenuItem("Автоприховування верхньої панелі")
+        {
+            CheckOnClick = false,
+        };
+        _autoHideItem.Click += (_, _) => AutoHideToggleRequested?.Invoke();
+        menu.Items.Add(_autoHideItem);
 
         var settings = new System.Windows.Forms.ToolStripMenuItem("Налаштування…");
         settings.Click += (_, _) => SettingsRequested?.Invoke();
@@ -56,6 +64,7 @@ public sealed class TrayService : IDisposable
     public event Action? ShowHideRequested;
     public event Action? FlipRequested;
     public event Action? ReplaceTaskbarRequested;
+    public event Action? AutoHideToggleRequested;
     public event Action? SettingsRequested;
     public event Action? AutostartRequested;
     public event Action? ExitRequested;
@@ -64,6 +73,8 @@ public sealed class TrayService : IDisposable
         _toggleItem.Text = visible ? "Сховати панель" : "Показати панель";
 
     public void SetReplaceModeChecked(bool enabled) => _replaceTaskbarItem.Checked = enabled;
+
+    public void SetAutoHideChecked(bool enabled) => _autoHideItem.Checked = enabled;
 
     public void SetAutostartState(bool enabled) => _autostartItem.Checked = enabled;
 
