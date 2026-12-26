@@ -61,6 +61,40 @@ public static class WindowGrouping
     }
 }
 
+/// <summary>Which FlipDock bar an open window belongs to when open windows are split between the bars.</summary>
+public enum BarSide
+{
+    Top,
+    Bottom,
+}
+
+/// <summary>
+/// Splits running window groups between the top bar and the bottom dock.
+/// Apps launched from the top bar go to Top; everything else (bottom dock, desktop, Start, unknown) goes to Bottom.
+/// With splitting disabled every group is listed on every bar.
+/// </summary>
+public static class RunningAssignment
+{
+    public static IReadOnlyList<RunningWindowGroup> ForBar(
+        IEnumerable<RunningWindowGroup> groups,
+        IReadOnlyDictionary<string, BarSide> origins,
+        BarSide side,
+        bool separate)
+    {
+        if (!separate)
+        {
+            return groups as IReadOnlyList<RunningWindowGroup> ?? groups.ToList();
+        }
+
+        return groups
+            .Where(group => SideOf(group.Key, origins) == side)
+            .ToList();
+    }
+
+    public static BarSide SideOf(string groupKey, IReadOnlyDictionary<string, BarSide> origins) =>
+        origins.TryGetValue(groupKey, out var origin) ? origin : BarSide.Bottom;
+}
+
 /// <summary>Builds the ordered button list of a face from its pinned apps and the current running window groups.</summary>
 public static class FaceComposer
 {

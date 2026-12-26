@@ -59,7 +59,14 @@ public sealed class SettingsStoreTests
             Hotkey = "Ctrl+Shift+F",
             Theme = ThemeMode.Dark,
             ActiveFace = 1,
-            Panel = new PanelSettings { Height = 64, HideInFullscreen = false, ReplaceTaskbar = true, AutoHideTop = true },
+            Panel = new PanelSettings
+            {
+                Height = 64,
+                HideInFullscreen = false,
+                ReplaceTaskbar = true,
+                AutoHideTop = true,
+                SeparateRunning = true,
+            },
         };
         settings.Faces[0].Title = "Робота";
         settings.Faces[0].PinnedApps.Add(new PinnedApp
@@ -82,6 +89,7 @@ public sealed class SettingsStoreTests
         Assert.False(loaded.Settings.Panel.HideInFullscreen);
         Assert.True(loaded.Settings.Panel.ReplaceTaskbar);
         Assert.True(loaded.Settings.Panel.AutoHideTop);
+        Assert.True(loaded.Settings.Panel.SeparateRunning);
         Assert.False(loaded.Settings.Panel.NativeTaskbarForcedAutoHide);
         Assert.Equal("Робота", loaded.Settings.Faces[0].Title);
         var app = Assert.Single(loaded.Settings.Faces[0].PinnedApps);

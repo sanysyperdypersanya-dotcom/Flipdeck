@@ -50,6 +50,7 @@ public partial class SettingsWindow : Window
         HideFullscreenCheck.IsChecked = _draft.Panel.HideInFullscreen;
         ReplaceTaskbarCheck.IsChecked = _draft.Panel.ReplaceTaskbar;
         AutoHideTopCheck.IsChecked = _draft.Panel.AutoHideTop;
+        SeparateRunningCheck.IsChecked = _draft.Panel.SeparateRunning;
         HotkeyBox.Text = _draft.Hotkey;
         ThemeCombo.SelectedIndex = (int)_draft.Theme;
         AutostartCheck.IsChecked = SafeGetAutostart();
@@ -468,6 +469,7 @@ public partial class SettingsWindow : Window
         _draft.Panel.HideInFullscreen = HideFullscreenCheck.IsChecked == true;
         _draft.Panel.ReplaceTaskbar = ReplaceTaskbarCheck.IsChecked == true;
         _draft.Panel.AutoHideTop = AutoHideTopCheck.IsChecked == true;
+        _draft.Panel.SeparateRunning = SeparateRunningCheck.IsChecked == true;
         _draft.Theme = (ThemeMode)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);
         _draft.Hotkey = HotkeyBox.Text.Trim();
         for (var i = 0; i < 2; i++)

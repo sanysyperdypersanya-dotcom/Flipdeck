@@ -11,6 +11,7 @@ using FlipDock.Core.Apps;
 using FlipDock.Core.Input;
 using FlipDock.Core.Settings;
 using FlipDock.Core.Widgets;
+using FlipDock.Core.Windows;
 
 namespace FlipDock.App;
 
@@ -28,8 +29,12 @@ public partial class App : Application
     private HardwareMonitorService? _hardware;
     private FpsProvider? _fps;
     private PanelViewModel? _panelVm;
+    private PanelViewModel? _bottomVm;
     private PanelWindow? _panel;
     private PanelWindow? _bottomDock;
+    private readonly Dictionary<string, (BarSide Side, long At)> _launchOrigins = new(StringComparer.OrdinalIgnoreCase);
+    private IReadOnlyList<RunningWindowGroup> _lastGroups = [];
+    private IntPtr _lastForeground;
     private WindowTracker? _tracker;
     private HotkeyService? _hotkey;
     private TrayService? _tray;
@@ -131,14 +136,7 @@ public partial class App : Application
         _hardware = new HardwareMonitorService();
         _fps = new FpsProvider();
 
-        _panelVm = new PanelViewModel(
-            _settings,
-            new LaunchService(),
-            _icons,
-            CreateWidget,
-            path => _catalog?.FromFile(path)?.ToPinnedApp(),
-            SaveSettings);
-        _panelVm.ErrorOccurred += message => _panel?.ShowError(message);
+        _panelVm = CreatePanelViewModel(DockEdge.Top);
 
         _tray = new TrayService();
         _tray.SetElevated(ElevationHelper.IsElevated());
@@ -191,12 +189,7 @@ public partial class App : Application
         }
 
         _tracker = new WindowTracker();
-        _tracker.Updated += (groups, foreground) =>
-        {
-            _panelVm.RefreshRunning(groups, foreground);
-            _panel?.RefreshFullscreenState();
-            _bottomDock?.RefreshFullscreenState();
-        };
+        _tracker.Updated += OnRunningUpdated;
         _tracker.Start();
 
         _taskbarWatcher = new TaskbarWatcher(Dispatcher);
@@ -321,11 +314,99 @@ public partial class App : Application
         window.AutoHideChecked = _settings.Panel.AutoHideTop;
     }
 
-    /// <summary>Widgets keep running while at least one FlipDock bar (top or bottom dock) is visible.</summary>
+    /// <summary>Every FlipDock bar owns its view model; widgets run while their own bar is visible.</summary>
     private void UpdatePanelActive()
     {
-        var active = (_panel?.IsDockedVisible ?? false) || (_bottomDock?.IsDockedVisible ?? false);
-        _panelVm?.SetPanelActive(active);
+        _panelVm?.SetPanelActive(_panel?.IsDockedVisible ?? false);
+        _bottomVm?.SetPanelActive(_bottomDock?.IsDockedVisible ?? false);
+    }
+
+    /// <summary>Builds a panel view model bound to one bar (top or bottom) so open windows can be split between bars.</summary>
+    private PanelViewModel CreatePanelViewModel(DockEdge side)
+    {
+        var vm = new PanelViewModel(
+            _settings,
+            new LaunchService(),
+            _icons!,
+            CreateWidget,
+            path => _catalog?.FromFile(path)?.ToPinnedApp(),
+            SaveSettings,
+            side,
+            RecordLaunchOrigin);
+        vm.PinnedAppsChanged += () =>
+        {
+            if (!ReferenceEquals(vm, _panelVm))
+            {
+                _panelVm?.RefreshItems();
+            }
+
+            if (!ReferenceEquals(vm, _bottomVm))
+            {
+                _bottomVm?.RefreshItems();
+            }
+        };
+        return vm;
+    }
+
+    // ---------- Open windows split between the top bar and the bottom dock ----------
+
+    /// <summary>Remembers which bar launched a pinned app (by pinned id == running group key) and reassigns open windows.</summary>
+    private void RecordLaunchOrigin(string groupKey, DockEdge side)
+    {
+        if (string.IsNullOrWhiteSpace(groupKey))
+        {
+            return;
+        }
+
+        _launchOrigins[groupKey] = (side == DockEdge.Top ? BarSide.Top : BarSide.Bottom, Environment.TickCount64);
+        AppLog.Info($"Запуск із панелі: {groupKey} → {(side == DockEdge.Top ? "верхня" : "нижня")}");
+        if (_bottomDock is not null)
+        {
+            RefreshBarRunning();
+        }
+    }
+
+    private void RefreshBarRunning()
+    {
+        OnRunningUpdated(_lastGroups, _lastForeground);
+    }
+
+    private void OnRunningUpdated(IReadOnlyList<RunningWindowGroup> groups, IntPtr foreground)
+    {
+        _lastGroups = groups;
+        _lastForeground = foreground;
+        PurgeLaunchOrigins(groups);
+
+        var separate = _settings.Panel.SeparateRunning && _bottomDock is not null;
+        var origins = new Dictionary<string, BarSide>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in _launchOrigins)
+        {
+            origins[pair.Key] = pair.Value.Side;
+        }
+
+        _panelVm?.RefreshRunning(RunningAssignment.ForBar(groups, origins, BarSide.Top, separate), foreground);
+        _bottomVm?.RefreshRunning(RunningAssignment.ForBar(groups, origins, BarSide.Bottom, separate), foreground);
+        _panel?.RefreshFullscreenState();
+        _bottomDock?.RefreshFullscreenState();
+    }
+
+    /// <summary>Forgets launch origins of apps without open windows for a while, so a later external launch defaults to the bottom dock.</summary>
+    private void PurgeLaunchOrigins(IReadOnlyList<RunningWindowGroup> groups)
+    {
+        if (_launchOrigins.Count == 0)
+        {
+            return;
+        }
+
+        var running = new HashSet<string>(groups.Select(g => g.Key), StringComparer.OrdinalIgnoreCase);
+        var now = Environment.TickCount64;
+        foreach (var key in _launchOrigins.Keys.ToList())
+        {
+            if (!running.Contains(key) && now - _launchOrigins[key].At > 20000)
+            {
+                _launchOrigins.Remove(key);
+            }
+        }
     }
 
     private void SetUserHidden(bool hidden)
@@ -393,8 +474,28 @@ public partial class App : Application
             return;
         }
 
-        _panel?.BeginFlip();
-        _bottomDock?.BeginFlip();
+        // Both bars have their own view model; a hidden bar (auto-hide retracted) switches instantly so it stays in sync.
+        var target = 1 - (_panelVm?.ActiveFace ?? 0);
+        if (_panel is { IsDockedVisible: true })
+        {
+            _panel.BeginFlip();
+        }
+        else
+        {
+            _panelVm?.SetActiveFace(target);
+        }
+
+        if (_bottomDock is not null)
+        {
+            if (_bottomDock.IsDockedVisible)
+            {
+                _bottomDock.BeginFlip();
+            }
+            else
+            {
+                _bottomVm?.SetActiveFace(target);
+            }
+        }
     }
 
     // ---------- Replace the native taskbar ----------
@@ -486,7 +587,8 @@ public partial class App : Application
             return;
         }
 
-        var dock = new PanelWindow(_panelVm, _settings, DockEdge.Bottom);
+        _bottomVm = CreatePanelViewModel(DockEdge.Bottom);
+        var dock = new PanelWindow(_bottomVm, _settings, DockEdge.Bottom);
         var hwnd = new WindowInteropHelper(dock).Handle;
         dock.FullscreenQuery = () => FullscreenDetector.IsFullscreen(Native.GetForegroundWindow(), hwnd);
         _bottomDock = dock;
@@ -494,6 +596,7 @@ public partial class App : Application
         dock.SetUserHidden(_userHidden);
         dock.ShowDock();
         UpdatePanelActive();
+        RefreshBarRunning();
     }
 
     private void CloseBottomDock()
@@ -514,6 +617,9 @@ public partial class App : Application
         dock.UserHideRequested = null;
         dock.AllowClose();
         dock.Close();
+        _bottomVm?.DisposeWidgets();
+        _bottomVm = null;
+        RefreshBarRunning();
     }
 
     // ---------- Auto-hide of the top bar ----------
@@ -629,12 +735,17 @@ public partial class App : Application
             return true;
         }
 
-        if (_panelVm is null)
+        return AnyCalendarOpen(_panelVm) || AnyCalendarOpen(_bottomVm);
+    }
+
+    private static bool AnyCalendarOpen(PanelViewModel? vm)
+    {
+        if (vm is null)
         {
             return false;
         }
 
-        foreach (var face in _panelVm.Faces)
+        foreach (var face in vm.Faces)
         {
             foreach (var widget in face.Widgets)
             {
@@ -819,6 +930,7 @@ public partial class App : Application
             FillFace(_settings.Faces[1], apps, skip: 8, take: 6);
             SaveSettings();
             _panelVm?.ApplySettings(_settings);
+            _bottomVm?.ApplySettings(_settings);
             AppLog.Info($"Стартові програми закріплено: сторона 1 — {_settings.Faces[0].PinnedApps.Count}, сторона 2 — {_settings.Faces[1].PinnedApps.Count}");
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
@@ -924,6 +1036,7 @@ public partial class App : Application
 
         _settings = next;
         _panelVm?.ApplySettings(_settings);
+        _bottomVm?.ApplySettings(_settings);
         _panel?.UpdateSettings(_settings);
         _bottomDock?.UpdateSettings(_settings);
         try
@@ -942,6 +1055,7 @@ public partial class App : Application
         }
 
         ApplyTopAutoHideMode();
+        RefreshBarRunning();
         return null;
     }
 
@@ -1023,6 +1137,8 @@ public partial class App : Application
             bottom.AutoHideToggleRequested -= ToggleTopAutoHide;
             bottom.AllowClose();
             bottom.Close();
+            _bottomVm?.DisposeWidgets();
+            _bottomVm = null;
         }
 
         var panel = _panel;

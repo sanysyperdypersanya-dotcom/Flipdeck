@@ -21,6 +21,8 @@ public sealed class PanelViewModel : ObservableObject
     private readonly Func<WidgetConfig, WidgetViewModelBase?> _widgetFactory;
     private readonly Func<string, PinnedApp?> _resolveFileApp;
     private readonly Action _saveRequested;
+    private readonly DockEdge _side;
+    private readonly Action<string, DockEdge>? _launchedFrom;
     private AppSettings _settings;
     private IReadOnlyList<RunningWindowGroup> _runningGroups = [];
     private FaceViewModel[] _faces = [];
@@ -34,7 +36,9 @@ public sealed class PanelViewModel : ObservableObject
         IIconProvider icons,
         Func<WidgetConfig, WidgetViewModelBase?> widgetFactory,
         Func<string, PinnedApp?> resolveFileApp,
-        Action saveRequested)
+        Action saveRequested,
+        DockEdge side = DockEdge.Top,
+        Action<string, DockEdge>? launchedFrom = null)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
@@ -42,6 +46,8 @@ public sealed class PanelViewModel : ObservableObject
         _widgetFactory = widgetFactory ?? throw new ArgumentNullException(nameof(widgetFactory));
         _resolveFileApp = resolveFileApp ?? throw new ArgumentNullException(nameof(resolveFileApp));
         _saveRequested = saveRequested ?? throw new ArgumentNullException(nameof(saveRequested));
+        _side = side;
+        _launchedFrom = launchedFrom;
         ApplySettings(settings);
     }
 
@@ -73,6 +79,9 @@ public sealed class PanelViewModel : ObservableObject
     public event Action<string>? ErrorOccurred;
 
     public event Action<BarItemViewModel, FrameworkElement?>? WindowListRequested;
+
+    /// <summary>Raised after pinned apps were added, removed or reordered on this bar (other bars must refresh).</summary>
+    public event Action? PinnedAppsChanged;
 
     /// <summary>Rebuilds faces and widgets from settings (after load or after the settings window saved).</summary>
     public void ApplySettings(AppSettings settings)
@@ -110,6 +119,18 @@ public sealed class PanelViewModel : ObservableObject
         OnPropertyChanged(nameof(ActiveFace));
         OnPropertyChanged(nameof(ActiveFaceViewModel));
         RebuildItems();
+    }
+
+    /// <summary>Rebuilds the button lists from the current settings and running groups without recreating widgets.</summary>
+    public void RefreshItems() => RebuildItems();
+
+    /// <summary>Disposes widget view models of all faces (used when this bar is closed).</summary>
+    public void DisposeWidgets()
+    {
+        foreach (var face in _faces)
+        {
+            face.DisposeWidgets();
+        }
     }
 
     /// <summary>Switches the visible face. The window calls this at the midpoint of the flip animation.</summary>
@@ -246,6 +267,7 @@ public sealed class PanelViewModel : ObservableObject
 
         SaveQuietly();
         RebuildItems();
+        PinnedAppsChanged?.Invoke();
     }
 
     /// <summary>
@@ -296,6 +318,7 @@ public sealed class PanelViewModel : ObservableObject
             AppLog.Info($"Закріплено перетягуванням: {added} (сторона {_activeFace + 1})");
             SaveQuietly();
             RebuildItems();
+            PinnedAppsChanged?.Invoke();
         }
 
         if (failed.Count > 0)
@@ -318,6 +341,7 @@ public sealed class PanelViewModel : ObservableObject
         {
             SaveQuietly();
             RebuildItems();
+            PinnedAppsChanged?.Invoke();
         }
     }
 
@@ -337,7 +361,21 @@ public sealed class PanelViewModel : ObservableObject
     private void LaunchPinned(PinnedApp pinned)
     {
         var result = _launcher.Launch(pinned);
-        if (!result.Success && !string.IsNullOrWhiteSpace(result.Error))
+        if (result.Success)
+        {
+            try
+            {
+                _launchedFrom?.Invoke(pinned.Id, _side);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                AppLog.Error("Не вдалося запам'ятати панель запуску", ex);
+            }
+
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(result.Error))
         {
             AppLog.Error("Помилка запуску: " + result.Error);
             ErrorOccurred?.Invoke(result.Error);

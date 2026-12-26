@@ -26,6 +26,13 @@ public sealed class PanelSettings
     /// <summary>When true FlipDock retracts the top bar (no work-area reservation) and reveals it on top-edge hover.</summary>
     public bool AutoHideTop { get; set; }
 
+    /// <summary>
+    /// When true (and the bottom dock exists) open windows are split between the two FlipDock bars:
+    /// apps launched from the top bar are shown only there; everything else (bottom dock, desktop, Start)
+    /// is shown only on the bottom dock. When false every bar lists all running windows.
+    /// </summary>
+    public bool SeparateRunning { get; set; }
+
     /// <summary>When true the FlipDock dock replaces the native taskbar at the bottom (native taskbar is auto-hidden).</summary>
     public bool ReplaceTaskbar { get; set; }
 

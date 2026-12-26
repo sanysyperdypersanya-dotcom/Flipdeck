@@ -53,9 +53,14 @@
                                        Text="Замінити нижню панель завдань Windows: рідна панель автоприховується, а знизу з’являється FlipDock. Двічі клацніть по рідній панелі (або наведіть на нижній край), щоб повернути її." />
                         </CheckBox>
 
-                        <CheckBox x:Name="AutoHideTopCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
+                        <CheckBox x:Name="AutoHideTopCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12">
                             <TextBlock TextWrapping="Wrap" MaxWidth="580"
                                        Text="Автоприховування верхньої панелі: панель ховається й не займає місця на екрані, а з’являється, коли навести курсор на верхній край екрана (як автоприховування панелі завдань Windows). Нижній док у режимі заміни панелі завдань лишається видимим." />
+                        </CheckBox>
+
+                        <CheckBox x:Name="SeparateRunningCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
+                            <TextBlock TextWrapping="Wrap" MaxWidth="580"
+                                       Text="Розділяти відкриті програми між панелями (працює в режимі заміни панелі завдань): запущені з верхньої панелі показувати лише на ній, а все інше — відкрите з нижнього дока, робочого столу чи «Пуску» — лише на нижньому доку." />
                         </CheckBox>
 
                         <TextBlock Text="Гаряча клавіша для перегортання" FontSize="13"
