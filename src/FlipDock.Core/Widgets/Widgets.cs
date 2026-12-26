@@ -4,8 +4,9 @@ public static class WidgetTypes
 {
     public const string Clock = "clock";
     public const string System = "system";
+    public const string Fans = "fans";
 
-    public static readonly IReadOnlyList<string> All = [Clock, System];
+    public static readonly IReadOnlyList<string> All = [Clock, System, Fans];
 
     public static bool IsKnown(string? type) =>
         type is not null && All.Contains(type, StringComparer.OrdinalIgnoreCase);
@@ -13,7 +14,8 @@ public static class WidgetTypes
     public static string DisplayName(string type) => type.ToLowerInvariant() switch
     {
         Clock => "Годинник і календар",
-        System => "Система (CPU, RAM, батарея)",
+        System => "Система (ЦП, ГП, FPS, пінг)",
+        Fans => "Кулери ПК (об/хв)",
         _ => type,
     };
 

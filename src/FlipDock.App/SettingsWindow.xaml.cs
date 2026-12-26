@@ -351,6 +351,8 @@ public partial class SettingsWindow : Window
 
     private void OnAddSystemClick(object sender, RoutedEventArgs e) => AddWidget(WidgetTypes.System);
 
+    private void OnAddFansClick(object sender, RoutedEventArgs e) => AddWidget(WidgetTypes.Fans);
+
     private void AddWidget(string type)
     {
         var config = WidgetTypes.CreateDefault(type);

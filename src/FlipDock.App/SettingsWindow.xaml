@@ -143,7 +143,9 @@
                                 <Button Content="+ Годинник" Click="OnAddClockClick" Margin="0,0,6,6"
                                         ToolTip="Годинник, дата і календар" />
                                 <Button Content="+ Система" Click="OnAddSystemClick" Margin="0,0,6,6"
-                                        ToolTip="ЦП, пам'ять, батарея" />
+                                        ToolTip="ЦП, ГП, температури, FPS, пінг" />
+                                <Button Content="+ Кулери" Click="OnAddFansClick" Margin="0,0,6,6"
+                                        ToolTip="Оберти кулерів ПК (об/хв)" />
                                 <Button Content="Прибрати" Click="OnRemoveWidgetClick" Margin="0,0,6,6" />
                                 <Button Content="↑" Click="OnWidgetUpClick" Width="34" Padding="0" Margin="0,0,4,6"
                                         ToolTip="Вище (ближче до програм)" />
@@ -194,7 +196,7 @@
                         <Button Content="Відкрити журнал" Click="OnOpenLogClick" HorizontalAlignment="Left"
                                 Margin="0,0,0,20" />
 
-                        <TextBlock Text="FlipDock 1.0.0 · WPF · .NET 10 · без сторонніх бібліотек"
+                        <TextBlock Text="FlipDock 1.0.0 · WPF · .NET 10 · датчики: LibreHardwareMonitorLib (MPL-2.0)"
                                    FontSize="12" Foreground="{DynamicResource MutedBrush}" />
                     </StackPanel>
                 </ScrollViewer>

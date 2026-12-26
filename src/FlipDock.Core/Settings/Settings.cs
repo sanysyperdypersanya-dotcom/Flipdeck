@@ -57,6 +57,7 @@ public sealed class FaceConfig
             [
                 WidgetTypes.CreateDefault(WidgetTypes.Clock)!,
                 WidgetTypes.CreateDefault(WidgetTypes.System)!,
+                WidgetTypes.CreateDefault(WidgetTypes.Fans)!,
             ],
         };
 }

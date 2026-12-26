@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Tag="fd-interactive" Focusable="False"
              FontFamily="Segoe UI Variable Text, Segoe UI">
-    <Border CornerRadius="6" Padding="8,2" Background="Transparent">
+    <Border CornerRadius="6" Padding="8,2" Background="Transparent" ToolTip="{Binding ToolTipText}">
         <Border.Style>
             <Style TargetType="Border">
                 <Setter Property="Background" Value="Transparent" />
@@ -14,16 +14,11 @@
                 </Style.Triggers>
             </Style>
         </Border.Style>
-        <StackPanel VerticalAlignment="Center" ToolTip="Завантаження процесора, пам'ять і батарея">
-            <TextBlock Text="{Binding CpuText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="{Binding Line1Text}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
                        HorizontalAlignment="Right" />
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Text="{Binding MemoryText}" FontSize="11" Foreground="{DynamicResource MutedBrush}" />
-                <TextBlock Text="  ·  " FontSize="11" Foreground="{DynamicResource MutedBrush}"
-                           Visibility="{Binding BatteryVisibility}" />
-                <TextBlock Text="{Binding BatteryText}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
-                           Visibility="{Binding BatteryVisibility}" />
-            </StackPanel>
+            <TextBlock Text="{Binding Line2Text}" FontSize="11" Foreground="{DynamicResource MutedBrush}"
+                       HorizontalAlignment="Right" />
         </StackPanel>
     </Border>
 </UserControl>

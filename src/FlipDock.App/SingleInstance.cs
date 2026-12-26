@@ -1,12 +1,14 @@
-using System.Threading;
-
 namespace FlipDock.App;
 
-/// <summary>Single-instance guard: the first instance owns a mutex and listens for activation signals from later launches.</summary>
+/// <summary>
+/// Single-instance guard: the first instance owns a mutex and listens for activation signals from later
+/// launches and for "takeover" requests (used when relaunching elevated as administrator).
+/// </summary>
 public sealed class SingleInstance : IDisposable
 {
     private readonly Mutex _mutex;
     private readonly EventWaitHandle _activation;
+    private readonly EventWaitHandle _takeover;
     private readonly CancellationTokenSource _cts = new();
     private readonly Thread? _listener;
 
@@ -15,6 +17,7 @@ public sealed class SingleInstance : IDisposable
         _mutex = new Mutex(initiallyOwned: true, $"Local\\{name}.Mutex", out var createdNew);
         IsFirstInstance = createdNew;
         _activation = new EventWaitHandle(false, EventResetMode.AutoReset, $"Local\\{name}.Activate");
+        _takeover = new EventWaitHandle(false, EventResetMode.AutoReset, $"Local\\{name}.Takeover");
 
         if (IsFirstInstance)
         {
@@ -25,15 +28,29 @@ public sealed class SingleInstance : IDisposable
 
     public bool IsFirstInstance { get; }
 
+    /// <summary>Raised on the listener thread when another launch wants this instance to show its settings.</summary>
     public event Action? Activated;
 
-    public void SignalExisting()
+    /// <summary>Raised on the listener thread when an elevated relaunch asks this instance to exit.</summary>
+    public event Action? TakeoverRequested;
+
+    public static void SignalActivate(string name) => Signal($"Local\\{name}.Activate");
+
+    public static void SignalTakeover(string name) => Signal($"Local\\{name}.Takeover");
+
+    private static void Signal(string eventName)
     {
         try
         {
-            _activation.Set();
+            if (EventWaitHandle.TryOpenExisting(eventName, out var handle))
+            {
+                using (handle)
+                {
+                    handle.Set();
+                }
+            }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Не вдалося надіслати сигнал активному екземпляру", ex);
         }
@@ -41,7 +58,7 @@ public sealed class SingleInstance : IDisposable
 
     private void ListenLoop()
     {
-        var handles = new WaitHandle[] { _activation, _cts.Token.WaitHandle };
+        var handles = new WaitHandle[] { _activation, _takeover, _cts.Token.WaitHandle };
         while (true)
         {
             int index;
@@ -51,22 +68,29 @@ public sealed class SingleInstance : IDisposable
             }
             catch (Exception ex)
             {
-                AppLog.Error("Помилка очікування сигналу активації", ex);
+                AppLog.Error("Помилка очікування сигналу екземпляра", ex);
                 return;
             }
 
-            if (index == 1)
+            if (index == 2)
             {
                 return;
             }
 
             try
             {
-                Activated?.Invoke();
+                if (index == 0)
+                {
+                    Activated?.Invoke();
+                }
+                else
+                {
+                    TakeoverRequested?.Invoke();
+                }
             }
             catch (Exception ex)
             {
-                AppLog.Error("Помилка обробки активації", ex);
+                AppLog.Error("Помилка обробки сигналу екземпляра", ex);
             }
         }
     }
@@ -75,6 +99,7 @@ public sealed class SingleInstance : IDisposable
     {
         _cts.Cancel();
         _activation.Dispose();
+        _takeover.Dispose();
         if (IsFirstInstance)
         {
             try

@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System.ComponentModel;
+using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -23,6 +25,8 @@ public partial class App : Application
     private ThemeService? _theme;
     private IconService? _icons;
     private AppCatalogService? _catalog;
+    private HardwareMonitorService? _hardware;
+    private FpsProvider? _fps;
     private PanelViewModel? _panelVm;
     private PanelWindow? _panel;
     private PanelWindow? _bottomDock;
@@ -61,18 +65,44 @@ public partial class App : Application
             args.SetObserved();
         };
 
-        _singleInstance = new SingleInstance("FlipDock");
-        if (!_singleInstance.IsFirstInstance)
+        // "--takeover": an elevated relaunch asks the running instance to exit and then waits for the mutex.
+        var takeover = e.Args.Any(arg => string.Equals(arg, "--takeover", StringComparison.OrdinalIgnoreCase));
+        if (takeover)
         {
-            _singleInstance.SignalExisting();
-            _singleInstance.Dispose();
-            _singleInstance = null;
+            SingleInstance.SignalTakeover("FlipDock");
+        }
+
+        SingleInstance? instance = null;
+        var attempts = takeover ? 50 : 1;
+        for (var attempt = 0; attempt < attempts && instance is null; attempt++)
+        {
+            var candidate = new SingleInstance("FlipDock");
+            if (candidate.IsFirstInstance)
+            {
+                instance = candidate;
+                break;
+            }
+
+            candidate.Dispose();
+            if (!takeover)
+            {
+                break;
+            }
+
+            Thread.Sleep(160);
+        }
+
+        if (instance is null)
+        {
+            SingleInstance.SignalActivate("FlipDock");
             Shutdown();
             return;
         }
 
+        _singleInstance = instance;
         _singleInstance.Activated += () => Dispatcher.BeginInvoke(new Action(OpenSettings));
-        AppLog.Info("Старт FlipDock");
+        _singleInstance.TakeoverRequested += () => Dispatcher.BeginInvoke(new Action(ExitApplication));
+        AppLog.Info(takeover ? "Старт FlipDock (перезапуск від імені адміністратора)" : "Старт FlipDock");
 
         var warnings = new List<string>();
         _store = new SettingsStore();
@@ -98,6 +128,8 @@ public partial class App : Application
 
         _icons = new IconService();
         _catalog = new AppCatalogService();
+        _hardware = new HardwareMonitorService();
+        _fps = new FpsProvider();
 
         _panelVm = new PanelViewModel(
             _settings,
@@ -109,10 +141,12 @@ public partial class App : Application
         _panelVm.ErrorOccurred += message => _panel?.ShowError(message);
 
         _tray = new TrayService();
+        _tray.SetElevated(ElevationHelper.IsElevated());
         _tray.ShowHideRequested += () => SetUserHidden(!_userHidden);
         _tray.FlipRequested += HandleFlipAction;
         _tray.ReplaceTaskbarRequested += ToggleReplaceTaskbar;
         _tray.AutoHideToggleRequested += ToggleTopAutoHide;
+        _tray.RestartElevatedRequested += RestartElevated;
         _tray.SettingsRequested += OpenSettings;
         _tray.AutostartRequested += () => Dispatcher.BeginInvoke(new Action(ToggleAutostartFromTray));
         _tray.ExitRequested += ExitApplication;
@@ -230,7 +264,46 @@ public partial class App : Application
         _tray = null;
         _singleInstance?.Dispose();
         _singleInstance = null;
+        _hardware?.Dispose();
+        _hardware = null;
         base.OnExit(e);
+    }
+
+    /// <summary>Relaunches FlipDock elevated (UAC prompt) so CPU temperature and motherboard fan sensors become readable.</summary>
+    private void RestartElevated()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        var exe = Environment.ProcessPath;
+        if (string.IsNullOrEmpty(exe))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = exe,
+                UseShellExecute = true,
+                Verb = "runas",
+                Arguments = "--takeover",
+            });
+            AppLog.Info("Запит на перезапуск FlipDock від імені адміністратора");
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            AppLog.Info("Користувач скасував запит UAC");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AppLog.Error("Не вдалося перезапустити від імені адміністратора", ex);
+            _tray?.ShowBalloon("Не вдалося запустити від імені адміністратора: " + ex.Message,
+                System.Windows.Forms.ToolTipIcon.Warning);
+        }
     }
 
     // ---------- Windows belonging to the panel ----------
@@ -671,7 +744,8 @@ public partial class App : Application
     private WidgetViewModelBase? CreateWidget(WidgetConfig config) => config.Type switch
     {
         WidgetTypes.Clock => new ClockWidgetViewModel(),
-        WidgetTypes.System => new SystemWidgetViewModel(),
+        WidgetTypes.System => new SystemWidgetViewModel(_hardware!, _fps!),
+        WidgetTypes.Fans => new FansWidgetViewModel(_hardware!),
         _ => null,
     };
 

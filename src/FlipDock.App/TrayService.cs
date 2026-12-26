@@ -7,6 +7,8 @@ public sealed class TrayService : IDisposable
     private readonly System.Windows.Forms.ToolStripMenuItem _toggleItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _replaceTaskbarItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _autoHideItem;
+    private readonly System.Windows.Forms.ToolStripSeparator _elevatedSeparator;
+    private readonly System.Windows.Forms.ToolStripMenuItem _restartElevatedItem;
     private readonly System.Windows.Forms.ToolStripMenuItem _autostartItem;
 
     public TrayService()
@@ -47,6 +49,13 @@ public sealed class TrayService : IDisposable
 
         menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
 
+        _elevatedSeparator = new System.Windows.Forms.ToolStripSeparator();
+        menu.Items.Add(_elevatedSeparator);
+
+        _restartElevatedItem = new System.Windows.Forms.ToolStripMenuItem("Перезапустити від імені адміністратора…");
+        _restartElevatedItem.Click += (_, _) => RestartElevatedRequested?.Invoke();
+        menu.Items.Add(_restartElevatedItem);
+
         var exit = new System.Windows.Forms.ToolStripMenuItem("Вихід");
         exit.Click += (_, _) => ExitRequested?.Invoke();
         menu.Items.Add(exit);
@@ -65,6 +74,7 @@ public sealed class TrayService : IDisposable
     public event Action? FlipRequested;
     public event Action? ReplaceTaskbarRequested;
     public event Action? AutoHideToggleRequested;
+    public event Action? RestartElevatedRequested;
     public event Action? SettingsRequested;
     public event Action? AutostartRequested;
     public event Action? ExitRequested;
@@ -75,6 +85,13 @@ public sealed class TrayService : IDisposable
     public void SetReplaceModeChecked(bool enabled) => _replaceTaskbarItem.Checked = enabled;
 
     public void SetAutoHideChecked(bool enabled) => _autoHideItem.Checked = enabled;
+
+    /// <summary>Hides "restart as administrator" when the process already runs elevated.</summary>
+    public void SetElevated(bool elevated)
+    {
+        _elevatedSeparator.Visible = !elevated;
+        _restartElevatedItem.Visible = !elevated;
+    }
 
     public void SetAutostartState(bool enabled) => _autostartItem.Checked = enabled;
 

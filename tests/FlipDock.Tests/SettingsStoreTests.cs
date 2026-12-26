@@ -43,8 +43,10 @@ public sealed class SettingsStoreTests
         Assert.Equal(0, result.Settings.ActiveFace);
         Assert.Contains(result.Settings.Faces[0].Widgets, w => w.Type == WidgetTypes.Clock);
         Assert.Contains(result.Settings.Faces[0].Widgets, w => w.Type == WidgetTypes.System);
+        Assert.Contains(result.Settings.Faces[0].Widgets, w => w.Type == WidgetTypes.Fans);
         Assert.Contains(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.Clock);
         Assert.DoesNotContain(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.System);
+        Assert.DoesNotContain(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.Fans);
     }
 
     [Fact]
