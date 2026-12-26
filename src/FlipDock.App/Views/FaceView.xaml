@@ -112,7 +112,8 @@
 
                 <ScrollViewer x:Name="AppsScroller" Grid.Column="0" HorizontalScrollBarVisibility="Hidden"
                               VerticalScrollBarVisibility="Disabled" Focusable="False"
-                              VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Padding="4,0">
+                              VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Padding="4,0"
+                              PreviewMouseWheel="OnAppsPreviewMouseWheel">
                     <ItemsControl ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                   Focusable="False">
                         <ItemsControl.ItemsPanel>

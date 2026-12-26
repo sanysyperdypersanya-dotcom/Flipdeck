@@ -52,6 +52,19 @@ public partial class FaceView : UserControl
         AppsScroller.MaxWidth = Math.Max(80, ActualWidth - chrome - widgets);
     }
 
+    private void OnAppsPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (AppsScroller.ScrollableWidth <= 0)
+        {
+            return;
+        }
+
+        var step = Math.Sign(e.Delta) * 120.0;
+        AppsScroller.ScrollToHorizontalOffset(
+            Math.Clamp(AppsScroller.HorizontalOffset - step, 0, AppsScroller.ScrollableWidth));
+        e.Handled = true;
+    }
+
     private void OnItemClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: BarItemViewModel item } button || DataContext is not FaceViewModel face)
