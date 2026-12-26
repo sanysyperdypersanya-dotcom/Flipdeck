@@ -14,15 +14,23 @@ using FlipDock.Core.Settings;
 
 namespace FlipDock.App;
 
+public enum DockEdge
+{
+    Top,
+    Bottom,
+}
+
 /// <summary>
-/// The docked top bar: AppBar reservation, full-screen auto-hide, flip animation between two faces,
-/// double-click on empty background, hotkey entry point and context menus.
+/// A FlipDock bar: either the companion bar at the top, or the optional bottom dock that replaces
+/// the native taskbar. Handles AppBar reservation, full-screen auto-hide, flip animation between two
+/// faces, double-click on empty background, context menus. Visibility orchestration lives in App.
 /// </summary>
 public partial class PanelWindow : Window
 {
     private const int WmMouseActivate = 0x0021;
     private const int MaNoActivate = 3;
 
+    private readonly DockEdge _edge;
     private readonly PanelViewModel _vm;
     private readonly AppBarService _appBar;
     private readonly HwndSource? _source;
@@ -35,8 +43,9 @@ public partial class PanelWindow : Window
     private bool _dockedVisible;
     private bool _allowClose;
 
-    public PanelWindow(PanelViewModel viewModel, AppSettings settings)
+    public PanelWindow(PanelViewModel viewModel, AppSettings settings, DockEdge edge = DockEdge.Top)
     {
+        _edge = edge;
         _vm = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         InitializeComponent();
@@ -45,7 +54,7 @@ public partial class PanelWindow : Window
         _source = HwndSource.FromHwnd(new WindowInteropHelper(this).EnsureHandle());
         _source?.AddHook(NoActivateHook);
 
-        _appBar = new AppBarService(this);
+        _appBar = new AppBarService(this, edge == DockEdge.Bottom);
         _appBar.Warning += OnAppBarWarning;
 
         _fullscreenTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(700) };
@@ -65,6 +74,14 @@ public partial class PanelWindow : Window
     /// <summary>Returns true when an external full-screen window currently owns the foreground.</summary>
     public Func<bool>? FullscreenQuery { get; set; }
 
+    /// <summary>Set by App; controls the wording of the taskbar-replacement context menu item.</summary>
+    public bool ReplaceModeEnabled { get; set; }
+
+    public void SetReplaceModeEnabled(bool enabled) => ReplaceModeEnabled = enabled;
+
+    /// <summary>Called by the context menu "Сховати панель"; App hides all FlipDock bars.</summary>
+    public Action<bool>? UserHideRequested { get; set; }
+
     public bool IsUserHidden => _userHidden;
 
     public bool IsDockedVisible => _dockedVisible;
@@ -73,17 +90,25 @@ public partial class PanelWindow : Window
 
     public event Action? ExitRequested;
 
-    public event Action? UserVisibilityChanged;
+    /// <summary>Double-click on the empty bar background; App animates all visible bars in sync.</summary>
+    public event Action? FlipGesture;
+
+    /// <summary>Raised whenever the bar becomes visible or hidden (fullscreen, user hide, dock start).</summary>
+    public event Action? DockedVisibilityChanged;
+
+    /// <summary>Toggling replacement of the native taskbar from the context menu.</summary>
+    public event Action? ReplaceModeRequested;
 
     public void ShowDock()
     {
         if (!_shown)
         {
             _shown = true;
+            var height = _settings.Panel.Height;
             Left = 0;
-            Top = 0;
+            Top = _edge == DockEdge.Bottom ? SystemParameters.PrimaryScreenHeight - height : 0;
             Width = SystemParameters.PrimaryScreenWidth;
-            Height = _settings.Panel.Height;
+            Height = height;
             Show();
             _fullscreenTimer.Start();
         }
@@ -113,28 +138,6 @@ public partial class PanelWindow : Window
 
         _userHidden = hidden;
         RefreshFullscreenState();
-        UserVisibilityChanged?.Invoke();
-    }
-
-    /// <summary>Global hotkey / tray action: flip the visible bar, or reveal it when hidden from the tray.</summary>
-    public void ToggleFlipOrShow()
-    {
-        if (!_shown)
-        {
-            return;
-        }
-
-        if (!_dockedVisible)
-        {
-            if (_userHidden)
-            {
-                SetUserHidden(false);
-            }
-
-            return;
-        }
-
-        BeginFlip();
     }
 
     /// <summary>Re-evaluates full-screen state and shows or hides the bar accordingly.</summary>
@@ -162,16 +165,17 @@ public partial class PanelWindow : Window
         }
 
         _dockedVisible = shouldShow;
+        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={fullscreen})");
         if (shouldShow)
         {
             _appBar.Show(_settings.Panel.Height);
-            _vm.SetPanelActive(true);
         }
         else
         {
             _appBar.Hide();
-            _vm.SetPanelActive(false);
         }
+
+        DockedVisibilityChanged?.Invoke();
     }
 
     public void BeginFlip()
@@ -285,7 +289,7 @@ public partial class PanelWindow : Window
         }
 
         e.Handled = true;
-        BeginFlip();
+        FlipGesture?.Invoke();
     }
 
     private void OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -318,9 +322,12 @@ public partial class PanelWindow : Window
     private ContextMenu BuildBackgroundMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(MenuItemFor("Перегорнути панель", BeginFlip, _settings.Hotkey));
-        menu.Items.Add(MenuItemFor("Сховати панель", () => SetUserHidden(true)));
+        menu.Items.Add(MenuItemFor("Перегорнути панель", () => FlipGesture?.Invoke(), _settings.Hotkey));
+        menu.Items.Add(MenuItemFor("Сховати панель", () => UserHideRequested?.Invoke(true)));
         menu.Items.Add(Divider());
+        menu.Items.Add(MenuItemFor(
+            ReplaceModeEnabled ? "Повернути рідну панель завдань" : "Замінити панель завдань FlipDock",
+            () => ReplaceModeRequested?.Invoke()));
         menu.Items.Add(MenuItemFor("Налаштування…", () => SettingsRequested?.Invoke()));
         menu.Items.Add(MenuItemFor("Вихід", () => ExitRequested?.Invoke()));
         return menu;

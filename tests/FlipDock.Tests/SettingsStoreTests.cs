@@ -57,7 +57,7 @@ public sealed class SettingsStoreTests
             Hotkey = "Ctrl+Shift+F",
             Theme = ThemeMode.Dark,
             ActiveFace = 1,
-            Panel = new PanelSettings { Height = 64, HideInFullscreen = false },
+            Panel = new PanelSettings { Height = 64, HideInFullscreen = false, ReplaceTaskbar = true },
         };
         settings.Faces[0].Title = "Робота";
         settings.Faces[0].PinnedApps.Add(new PinnedApp
@@ -78,6 +78,8 @@ public sealed class SettingsStoreTests
         Assert.Equal(1, loaded.Settings.ActiveFace);
         Assert.Equal(64, loaded.Settings.Panel.Height);
         Assert.False(loaded.Settings.Panel.HideInFullscreen);
+        Assert.True(loaded.Settings.Panel.ReplaceTaskbar);
+        Assert.False(loaded.Settings.Panel.NativeTaskbarForcedAutoHide);
         Assert.Equal("Робота", loaded.Settings.Faces[0].Title);
         var app = Assert.Single(loaded.Settings.Faces[0].PinnedApps);
         Assert.Equal("Калькулятор", app.Name);

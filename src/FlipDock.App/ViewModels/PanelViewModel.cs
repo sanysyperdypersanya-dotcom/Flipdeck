@@ -112,6 +112,11 @@ public sealed class PanelViewModel : ObservableObject
     public void SetActiveFace(int face)
     {
         var target = face == 1 ? 1 : 0;
+        if (target == _activeFace)
+        {
+            return;
+        }
+
         _settings.ActiveFace = target;
         ActiveFace = target;
         SaveQuietly();

@@ -16,7 +16,15 @@ public sealed class AppBarService : IDisposable
     private const uint AbmQueryPos = 0x00000002;
     private const uint AbmSetPos = 0x00000003;
     private const uint AbeTop = 1;
+    private const uint AbeBottom = 3;
     private const uint AbnPosChanged = 0x0001;
+
+    /// <summary>
+    /// Physical pixels left free between the bottom dock and the screen edge. The native auto-hide
+    /// taskbar lives in this strip, so hovering the bottom edge still reveals it (and lets the user
+    /// double-click it to switch back).
+    /// </summary>
+    private const int BottomRevealGapPx = 4;
     private const uint CallbackMessage = 0x8000 + 0x46;
     private const int WmDpiChanged = 0x02E0;
     private const int WmDisplayChange = 0x007E;
@@ -24,6 +32,7 @@ public sealed class AppBarService : IDisposable
     private readonly IntPtr _hwnd;
     private readonly HwndSource _source;
     private readonly uint _taskbarCreatedMessage;
+    private readonly bool _bottom;
     private bool _registered;
     private bool _visible;
     private bool _pendingRedock;
@@ -31,14 +40,17 @@ public sealed class AppBarService : IDisposable
     private bool _fallbackWarned;
     private int _heightDip = 52;
 
-    public AppBarService(Window window)
+    public AppBarService(Window window, bool bottom = false)
     {
+        _bottom = bottom;
         _hwnd = new WindowInteropHelper(window).EnsureHandle();
         _source = HwndSource.FromHwnd(_hwnd)
                   ?? throw new InvalidOperationException("Не вдалося отримати вікно панелі.");
         _source.AddHook(WndProc);
         _taskbarCreatedMessage = Native.RegisterWindowMessage("TaskbarCreated");
     }
+
+    private uint Edge => _bottom ? AbeBottom : AbeTop;
 
     /// <summary>Raised once when the shell refuses AppBar registration and the fallback is used.</summary>
     public event Action<string>? Warning;
@@ -118,35 +130,53 @@ public sealed class AppBarService : IDisposable
     {
         var monitor = PrimaryMonitorRect();
         var heightPx = HeightPixels(heightDip);
+        var reservedPx = _bottom ? heightPx + BottomRevealGapPx : heightPx;
 
         _applying = true;
         try
         {
             var data = NewData();
-            data.uEdge = AbeTop;
-            data.rc = new Native.RECT
-            {
-                Left = monitor.Left,
-                Top = monitor.Top,
-                Right = monitor.Right,
-                Bottom = monitor.Top + heightPx,
-            };
+            data.uEdge = Edge;
+            data.rc = _bottom
+                ? new Native.RECT
+                {
+                    Left = monitor.Left,
+                    Top = monitor.Bottom - reservedPx,
+                    Right = monitor.Right,
+                    Bottom = monitor.Bottom,
+                }
+                : new Native.RECT
+                {
+                    Left = monitor.Left,
+                    Top = monitor.Top,
+                    Right = monitor.Right,
+                    Bottom = monitor.Top + heightPx,
+                };
 
             Native.SHAppBarMessage(AbmQueryPos, ref data);
-            data.rc.Bottom = data.rc.Top + heightPx;
+            if (_bottom)
+            {
+                data.rc.Top = data.rc.Bottom - reservedPx;
+            }
+            else
+            {
+                data.rc.Bottom = data.rc.Top + heightPx;
+            }
 
             if (Native.SHAppBarMessage(AbmSetPos, ref data) == UIntPtr.Zero)
             {
                 return false;
             }
 
+            // The bar itself is heightPx tall; the bottom gap stays uncovered for the native taskbar.
+            var windowTop = _bottom ? data.rc.Bottom - BottomRevealGapPx - heightPx : data.rc.Top;
             Native.SetWindowPos(
                 _hwnd,
                 IntPtr.Zero,
                 data.rc.Left,
-                data.rc.Top,
+                windowTop,
                 data.rc.Right - data.rc.Left,
-                data.rc.Bottom - data.rc.Top,
+                heightPx,
                 Native.SwpNoZOrder | Native.SwpNoActivate);
             return true;
         }
@@ -166,7 +196,7 @@ public sealed class AppBarService : IDisposable
             _hwnd,
             Native.HwndTopmost,
             monitor.Left,
-            monitor.Top,
+            _bottom ? monitor.Bottom - BottomRevealGapPx - heightPx : monitor.Top,
             monitor.Right - monitor.Left,
             heightPx,
             Native.SwpShowWindow | Native.SwpNoActivate);
@@ -212,7 +242,7 @@ public sealed class AppBarService : IDisposable
         cbSize = (uint)Marshal.SizeOf<Native.APPBARDATA>(),
         hWnd = _hwnd,
         uCallbackMessage = CallbackMessage,
-        uEdge = AbeTop,
+        uEdge = Edge,
     };
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)

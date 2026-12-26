@@ -5,7 +5,12 @@ namespace FlipDock.App.Services;
 
 internal static class Native
 {
+    public const int GwlStyle = -16;
     public const int GwlExStyle = -20;
+
+    /// <summary>WS_CAPTION = WS_BORDER | WS_DLGFRAME.</summary>
+    public const long WsCaption = 0x00C00000L;
+    public const long WsThickFrame = 0x00040000L;
     public const long WsExToolWindow = 0x00000080L;
     public const uint SwpNoSize = 0x0001;
     public const uint SwpNoMove = 0x0002;
@@ -225,6 +230,12 @@ internal static class Native
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern uint RegisterWindowMessage(string message);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern IntPtr FindWindow(string? className, string? windowName);
+
+    [DllImport("user32.dll")]
+    public static extern int GetSystemMetrics(int index);
 
     [DllImport("kernel32.dll")]
     public static extern uint GetCurrentThreadId();

@@ -22,6 +22,15 @@ public sealed class PanelSettings
     public int Height { get; set; } = 52;
 
     public bool HideInFullscreen { get; set; } = true;
+
+    /// <summary>When true the FlipDock dock replaces the native taskbar at the bottom (native taskbar is auto-hidden).</summary>
+    public bool ReplaceTaskbar { get; set; }
+
+    /// <summary>Whether the native taskbar was already auto-hidden before FlipDock enabled the replace mode.</summary>
+    public bool NativeTaskbarWasAutoHide { get; set; }
+
+    /// <summary>True while FlipDock has switched the native taskbar to auto-hide; used to restore it safely.</summary>
+    public bool NativeTaskbarForcedAutoHide { get; set; }
 }
 
 public sealed class FaceConfig

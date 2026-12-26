@@ -46,7 +46,12 @@
                         </StackPanel>
 
                         <CheckBox x:Name="HideFullscreenCheck" Foreground="{DynamicResource TextBrush}"
-                                  Content="Ховати панель, коли відкрито застосунок на весь екран" Margin="0,0,0,20" />
+                                  Content="Ховати панель, коли відкрито застосунок на весь екран" Margin="0,0,0,12" />
+
+                        <CheckBox x:Name="ReplaceTaskbarCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
+                            <TextBlock TextWrapping="Wrap" MaxWidth="580"
+                                       Text="Замінити нижню панель завдань Windows: рідна панель автоприховується, а знизу з’являється FlipDock. Двічі клацніть по рідній панелі (або наведіть на нижній край), щоб повернути її." />
+                        </CheckBox>
 
                         <TextBlock Text="Гаряча клавіша для перегортання" FontSize="13"
                                    Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />

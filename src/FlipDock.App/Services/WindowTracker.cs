@@ -349,10 +349,21 @@ public static class FullscreenDetector
             return false;
         }
 
-        return rect.Left <= info.rcMonitor.Left
-               && rect.Top <= info.rcMonitor.Top
-               && rect.Right >= info.rcMonitor.Right
-               && rect.Bottom >= info.rcMonitor.Bottom;
+        var coversMonitor = rect.Left <= info.rcMonitor.Left
+                            && rect.Top <= info.rcMonitor.Top
+                            && rect.Right >= info.rcMonitor.Right
+                            && rect.Bottom >= info.rcMonitor.Bottom;
+        if (!coversMonitor)
+        {
+            return false;
+        }
+
+        // A normally framed window (caption + resizable frame) that merely fills the monitor is a
+        // maximized window, not a full-screen app. Treating it as full-screen would make the bars hide
+        // and then never come back, because the maximized window expands into the freed work area.
+        var style = Native.GetWindowLongPtr(foreground, Native.GwlStyle).ToInt64();
+        var framed = (style & Native.WsCaption) == Native.WsCaption && (style & Native.WsThickFrame) != 0;
+        return !framed;
     }
 }
 

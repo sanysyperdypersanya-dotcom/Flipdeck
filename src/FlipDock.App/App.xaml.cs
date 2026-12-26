@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using FlipDock.App.Services;
 using FlipDock.App.ViewModels;
 using FlipDock.Core.Apps;
@@ -20,13 +21,19 @@ public partial class App : Application
     private AppCatalogService? _catalog;
     private PanelViewModel? _panelVm;
     private PanelWindow? _panel;
+    private PanelWindow? _bottomDock;
     private WindowTracker? _tracker;
     private HotkeyService? _hotkey;
     private TrayService? _tray;
+    private TaskbarWatcher? _taskbarWatcher;
+    private DispatcherTimer? _taskbarPeekTimer;
     private SettingsWindow? _settingsWindow;
     private bool _freshSettings;
     private bool _seeded;
     private bool _exiting;
+    private bool _userHidden;
+    private bool _replaceTaskbar;
+    private bool _nativePeekDemoted;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -94,8 +101,9 @@ public partial class App : Application
         _panelVm.ErrorOccurred += message => _panel?.ShowError(message);
 
         _tray = new TrayService();
-        _tray.ShowHideRequested += () => _panel?.SetUserHidden(!_panel.IsUserHidden);
-        _tray.FlipRequested += () => _panel?.ToggleFlipOrShow();
+        _tray.ShowHideRequested += () => SetUserHidden(!_userHidden);
+        _tray.FlipRequested += HandleFlipAction;
+        _tray.ReplaceTaskbarRequested += ToggleReplaceTaskbar;
         _tray.SettingsRequested += OpenSettings;
         _tray.AutostartRequested += () => Dispatcher.BeginInvoke(new Action(ToggleAutostartFromTray));
         _tray.ExitRequested += ExitApplication;
@@ -103,12 +111,10 @@ public partial class App : Application
         _panel = new PanelWindow(_panelVm, _settings);
         var panelHwnd = new WindowInteropHelper(_panel).Handle;
         _panel.FullscreenQuery = () => FullscreenDetector.IsFullscreen(Native.GetForegroundWindow(), panelHwnd);
-        _panel.SettingsRequested += OpenSettings;
-        _panel.ExitRequested += ExitApplication;
-        _panel.UserVisibilityChanged += () => _tray?.SetPanelVisible(!_panel.IsUserHidden);
+        AttachPanelEvents(_panel);
 
         _hotkey = new HotkeyService(_panel);
-        _hotkey.Pressed += () => _panel?.ToggleFlipOrShow();
+        _hotkey.Pressed += HandleFlipAction;
 
         var gesture = HotkeyGesture.Default;
         if (HotkeyGesture.TryParse(_settings.Hotkey, out var parsed, out var parseError) && parsed is not null)
@@ -128,16 +134,48 @@ public partial class App : Application
 
         _panel.ShowDock();
 
+        // Replace-taskbar mode: resume it if it was on, or undo a forced auto-hide left behind by a crash.
+        if (_settings.Panel.ReplaceTaskbar)
+        {
+            SetReplaceMode(true, announce: false, resume: true);
+        }
+        else if (_settings.Panel.NativeTaskbarForcedAutoHide)
+        {
+            NativeTaskbar.SetAutoHide(false);
+            _settings.Panel.NativeTaskbarForcedAutoHide = false;
+            SaveSettings();
+        }
+
         _tracker = new WindowTracker();
         _tracker.Updated += (groups, foreground) =>
         {
             _panelVm.RefreshRunning(groups, foreground);
             _panel?.RefreshFullscreenState();
+            _bottomDock?.RefreshFullscreenState();
         };
         _tracker.Start();
 
-        _tray.SetPanelVisible(!_panel.IsUserHidden);
+        _taskbarWatcher = new TaskbarWatcher(Dispatcher);
+        if (_taskbarWatcher.IsActive)
+        {
+            _taskbarWatcher.DoubleClicked += ToggleReplaceTaskbar;
+        }
+
+        _taskbarPeekTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(100),
+        };
+        _taskbarPeekTimer.Tick += (_, _) => PollNativeTaskbarPeek();
+        if (_replaceTaskbar)
+        {
+            // The persisted replace mode was resumed above, before this timer existed.
+            _taskbarPeekTimer.Start();
+        }
+
+        _tray.SetPanelVisible(!_userHidden);
+        _tray.SetReplaceModeChecked(_replaceTaskbar);
         _tray.SetAutostartState(SafeAutostartEnabled());
+        UpdatePanelActive();
 
         foreach (var warning in warnings)
         {
@@ -163,6 +201,11 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        RestoreNativeTaskbarForExit();
+        _taskbarPeekTimer?.Stop();
+        _taskbarPeekTimer = null;
+        _taskbarWatcher?.Dispose();
+        _taskbarWatcher = null;
         _tracker?.Dispose();
         _tracker = null;
         _hotkey?.Dispose();
@@ -173,6 +216,267 @@ public partial class App : Application
         _singleInstance = null;
         base.OnExit(e);
     }
+
+    // ---------- Windows belonging to the panel ----------
+
+    private void AttachPanelEvents(PanelWindow window)
+    {
+        window.SettingsRequested += OpenSettings;
+        window.ExitRequested += ExitApplication;
+        window.UserHideRequested = hidden => SetUserHidden(hidden);
+        window.FlipGesture += FlipAll;
+        window.DockedVisibilityChanged += UpdatePanelActive;
+        window.ReplaceModeRequested += ToggleReplaceTaskbar;
+        window.ReplaceModeEnabled = _replaceTaskbar;
+    }
+
+    /// <summary>Widgets keep running while at least one FlipDock bar (top or bottom dock) is visible.</summary>
+    private void UpdatePanelActive()
+    {
+        var active = (_panel?.IsDockedVisible ?? false) || (_bottomDock?.IsDockedVisible ?? false);
+        _panelVm?.SetPanelActive(active);
+    }
+
+    private void SetUserHidden(bool hidden)
+    {
+        if (_userHidden == hidden)
+        {
+            return;
+        }
+
+        _userHidden = hidden;
+        _panel?.SetUserHidden(hidden);
+        _bottomDock?.SetUserHidden(hidden);
+        _tray?.SetPanelVisible(!hidden);
+    }
+
+    /// <summary>Hotkey and tray "flip": reveal hidden bars first, then flip every visible bar in sync.</summary>
+    private void HandleFlipAction()
+    {
+        if (_userHidden)
+        {
+            SetUserHidden(false);
+            return;
+        }
+
+        if (_panel is null || !_panel.IsDockedVisible)
+        {
+            return; // hidden by a full-screen app
+        }
+
+        FlipAll();
+    }
+
+    private void FlipAll()
+    {
+        if (_userHidden || _exiting)
+        {
+            return;
+        }
+
+        _panel?.BeginFlip();
+        _bottomDock?.BeginFlip();
+    }
+
+    // ---------- Replace the native taskbar ----------
+
+    private void ToggleReplaceTaskbar()
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        SetReplaceMode(!_replaceTaskbar, announce: true, resume: false);
+    }
+
+    private void SetReplaceMode(bool enable, bool announce, bool resume = false)
+    {
+        if (_replaceTaskbar == enable)
+        {
+            _tray?.SetReplaceModeChecked(enable);
+            return;
+        }
+
+        if (enable)
+        {
+            _replaceTaskbar = true;
+            // When resuming the persisted mode after a restart, keep the originally remembered state;
+            // the native taskbar may already be auto-hidden by us (crash) or restored (normal exit).
+            var originalAutoHide = resume
+                ? _settings.Panel.NativeTaskbarWasAutoHide
+                : SafeIsNativeTaskbarAutoHide();
+            _settings.Panel.ReplaceTaskbar = true;
+            _settings.Panel.NativeTaskbarWasAutoHide = originalAutoHide;
+            if (!originalAutoHide)
+            {
+                if (!resume || !SafeIsNativeTaskbarAutoHide())
+                {
+                    NativeTaskbar.SetAutoHide(true);
+                }
+
+                _settings.Panel.NativeTaskbarForcedAutoHide = true;
+            }
+            else
+            {
+                _settings.Panel.NativeTaskbarForcedAutoHide = false;
+            }
+
+            SaveSettings();
+            _panel?.SetReplaceModeEnabled(true);
+            _tray?.SetReplaceModeChecked(true);
+            _nativePeekDemoted = false;
+            EnsureBottomDock();
+            _taskbarPeekTimer?.Start();
+            AppLog.Info("Режим заміни панелі завдань увімкнено");
+            if (announce)
+            {
+                _tray?.ShowBalloon(
+                    "FlipDock замінив нижню панель завдань. Наведіть курсор на нижній край, щоб побачити рідну панель, або двічі клацніть по ній, щоб повернути її.");
+            }
+        }
+        else
+        {
+            _replaceTaskbar = false;
+            _taskbarPeekTimer?.Stop();
+            _nativePeekDemoted = false;
+            CloseBottomDock();
+            if (_settings.Panel.NativeTaskbarForcedAutoHide)
+            {
+                NativeTaskbar.SetAutoHide(false);
+            }
+
+            _settings.Panel.NativeTaskbarForcedAutoHide = false;
+            _settings.Panel.ReplaceTaskbar = false;
+            SaveSettings();
+            _panel?.SetReplaceModeEnabled(false);
+            _tray?.SetReplaceModeChecked(false);
+            UpdatePanelActive();
+            AppLog.Info("Режим заміни панелі завдань вимкнено");
+            if (announce)
+            {
+                _tray?.ShowBalloon("Рідну панель завдань повернено.");
+            }
+        }
+    }
+
+    private void EnsureBottomDock()
+    {
+        if (_bottomDock is not null || _panelVm is null || _store is null || _exiting)
+        {
+            return;
+        }
+
+        var dock = new PanelWindow(_panelVm, _settings, DockEdge.Bottom);
+        var hwnd = new WindowInteropHelper(dock).Handle;
+        dock.FullscreenQuery = () => FullscreenDetector.IsFullscreen(Native.GetForegroundWindow(), hwnd);
+        _bottomDock = dock;
+        AttachPanelEvents(dock);
+        dock.SetUserHidden(_userHidden);
+        dock.ShowDock();
+        UpdatePanelActive();
+    }
+
+    private void CloseBottomDock()
+    {
+        var dock = _bottomDock;
+        _bottomDock = null;
+        if (dock is null)
+        {
+            return;
+        }
+
+        dock.SettingsRequested -= OpenSettings;
+        dock.ExitRequested -= ExitApplication;
+        dock.FlipGesture -= FlipAll;
+        dock.DockedVisibilityChanged -= UpdatePanelActive;
+        dock.ReplaceModeRequested -= ToggleReplaceTaskbar;
+        dock.UserHideRequested = null;
+        dock.AllowClose();
+        dock.Close();
+    }
+
+    /// <summary>
+    /// While the native taskbar peeks up from the bottom edge (auto-hide), keep the FlipDock bottom
+    /// dock below it in z-order so the native taskbar is visible and clickable; when it slides away,
+    /// put the dock back on top.
+    /// </summary>
+    private void PollNativeTaskbarPeek()
+    {
+        var dock = _bottomDock;
+        if (dock is null || _exiting)
+        {
+            return;
+        }
+
+        bool shown;
+        try
+        {
+            shown = NativeTaskbar.IsNativeTaskbarShown();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return;
+        }
+
+        var dockHwnd = new WindowInteropHelper(dock).Handle;
+        if (dockHwnd == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var flags = Native.SwpNoMove | Native.SwpNoSize | Native.SwpNoActivate;
+        if (shown)
+        {
+            var nativeHwnd = Native.FindWindow("Shell_TrayWnd", null);
+            if (nativeHwnd != IntPtr.Zero)
+            {
+                Native.SetWindowPos(dockHwnd, nativeHwnd, 0, 0, 0, 0, flags);
+                _nativePeekDemoted = true;
+            }
+        }
+        else if (_nativePeekDemoted)
+        {
+            Native.SetWindowPos(dockHwnd, Native.HwndTopmost, 0, 0, 0, 0, flags);
+            _nativePeekDemoted = false;
+        }
+    }
+
+    private static bool SafeIsNativeTaskbarAutoHide()
+    {
+        try
+        {
+            return NativeTaskbar.IsAutoHide();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AppLog.Error("Читання стану рідної панелі завдань", ex);
+            return false;
+        }
+    }
+
+    /// <summary>While FlipDock is not running the user gets the native taskbar back; the saved replace mode returns on next start.</summary>
+    private void RestoreNativeTaskbarForExit()
+    {
+        if (!_replaceTaskbar || !_settings.Panel.NativeTaskbarForcedAutoHide)
+        {
+            return;
+        }
+
+        try
+        {
+            NativeTaskbar.SetAutoHide(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AppLog.Error("Не вдалося повернути рідну панель завдань", ex);
+        }
+
+        _settings.Panel.NativeTaskbarForcedAutoHide = false;
+        SaveSettings();
+    }
+
+    // ---------- Settings / widgets / seeding ----------
 
     private WidgetViewModelBase? CreateWidget(WidgetConfig config) => config.Type switch
     {
@@ -306,7 +610,7 @@ public partial class App : Application
                 _settingsWindow = null;
             }
 
-            _tray?.SetPanelVisible(_panel is null || !_panel.IsUserHidden);
+            _tray?.SetPanelVisible(!_userHidden);
         };
         window.Show();
         window.Activate();
@@ -357,6 +661,7 @@ public partial class App : Application
         _settings = next;
         _panelVm?.ApplySettings(_settings);
         _panel?.UpdateSettings(_settings);
+        _bottomDock?.UpdateSettings(_settings);
         try
         {
             _theme?.Apply(_settings.Theme);
@@ -365,6 +670,11 @@ public partial class App : Application
         {
             AppLog.Error("Тема", ex);
             return $"Налаштування збережено, але тему не застосовано: {ex.Message}";
+        }
+
+        if (_settings.Panel.ReplaceTaskbar != _replaceTaskbar)
+        {
+            SetReplaceMode(_settings.Panel.ReplaceTaskbar, announce: false, resume: false);
         }
 
         return null;
@@ -429,14 +739,34 @@ public partial class App : Application
         _exiting = true;
         AppLog.Info("Вихід FlipDock");
 
+        RestoreNativeTaskbarForExit();
+
         var settingsWindow = _settingsWindow;
         _settingsWindow = null;
         settingsWindow?.Close();
+
+        var bottom = _bottomDock;
+        _bottomDock = null;
+        if (bottom is not null)
+        {
+            bottom.SettingsRequested -= OpenSettings;
+            bottom.ExitRequested -= ExitApplication;
+            bottom.FlipGesture -= FlipAll;
+            bottom.DockedVisibilityChanged -= UpdatePanelActive;
+            bottom.ReplaceModeRequested -= ToggleReplaceTaskbar;
+            bottom.AllowClose();
+            bottom.Close();
+        }
 
         var panel = _panel;
         _panel = null;
         if (panel is not null)
         {
+            panel.SettingsRequested -= OpenSettings;
+            panel.ExitRequested -= ExitApplication;
+            panel.FlipGesture -= FlipAll;
+            panel.DockedVisibilityChanged -= UpdatePanelActive;
+            panel.ReplaceModeRequested -= ToggleReplaceTaskbar;
             panel.AllowClose();
             panel.Close();
         }
