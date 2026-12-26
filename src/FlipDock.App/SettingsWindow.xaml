@@ -9,6 +9,7 @@
     <Window.Resources>
         <SolidColorBrush x:Key="TextBrush" Color="White" />
         <SolidColorBrush x:Key="MutedBrush" Color="White" />
+        <SolidColorBrush x:Key="DangerBrush" Color="White" />
     </Window.Resources>
     <Grid Margin="16">
         <Grid.ColumnDefinitions>
