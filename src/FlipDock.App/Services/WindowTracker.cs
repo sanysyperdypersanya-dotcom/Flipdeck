@@ -365,6 +365,39 @@ public static class FullscreenDetector
         var framed = (style & Native.WsCaption) == Native.WsCaption && (style & Native.WsThickFrame) != 0;
         return !framed;
     }
+
+    /// <summary>
+    /// True when the foreground window is maximized on the primary monitor (the Windows maximize
+    /// button). In auto-hide mode this suppresses the top bar just like borderless full screen.
+    /// </summary>
+    public static bool IsMaximized(IntPtr foreground, IntPtr ownHwnd)
+    {
+        if (foreground == IntPtr.Zero || foreground == ownHwnd || !Native.IsWindow(foreground))
+        {
+            return false;
+        }
+
+        Native.GetWindowThreadProcessId(foreground, out var pid);
+        if (pid == (uint)Environment.ProcessId)
+        {
+            return false;
+        }
+
+        var className = Native.GetClassName(foreground);
+        if (className is not null && DesktopClasses.Contains(className))
+        {
+            return false;
+        }
+
+        if (!Native.IsZoomed(foreground))
+        {
+            return false;
+        }
+
+        var monitor = Native.MonitorFromWindow(foreground, Native.MonitorDefaultToNearest);
+        var primary = Native.MonitorFromPoint(new Native.POINT(), Native.MonitorDefaultToPrimary);
+        return monitor != IntPtr.Zero && monitor == primary;
+    }
 }
 
 public static class WindowActions

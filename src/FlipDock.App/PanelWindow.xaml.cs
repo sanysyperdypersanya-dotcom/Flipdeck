@@ -76,6 +76,9 @@ public partial class PanelWindow : Window
     /// <summary>Returns true when an external full-screen window currently owns the foreground.</summary>
     public Func<bool>? FullscreenQuery { get; set; }
 
+    /// <summary>Returns true when an external maximized window owns the foreground on the primary monitor.</summary>
+    public Func<bool>? MaximizedQuery { get; set; }
+
     /// <summary>Set by App; controls the wording of the taskbar-replacement context menu item.</summary>
     public bool ReplaceModeEnabled { get; set; }
 
@@ -206,12 +209,19 @@ public partial class PanelWindow : Window
     }
 
     /// <summary>
-    /// True when the bar must stay hidden over a full-screen app. Auto-hide mode always suppresses
-    /// the bar in full screen (even if the normal "hide in fullscreen" setting is off), because an
-    /// edge-hover overlay must not cover full-screen games/videos.
+    /// True when the bar must stay hidden over a full-screen or (in auto-hide mode) maximized
+    /// foreground window. Auto-hide mode always suppresses the bar in full screen and over a
+    /// maximized window (even if the normal "hide in fullscreen" setting is off), because an
+    /// edge-hover overlay must not cover a browser/video/game window filling the screen.
     /// </summary>
-    public static bool ShouldSuppressForFullscreen(bool isFullscreen, bool hideInFullscreen, bool autoHideMode) =>
-        isFullscreen && (hideInFullscreen || autoHideMode);
+    public static bool ShouldSuppressForForeground(
+        bool isFullscreen,
+        bool isMaximized,
+        bool hideInFullscreen,
+        bool autoHideMode) =>
+        autoHideMode
+            ? isFullscreen || isMaximized
+            : isFullscreen && hideInFullscreen;
 
     /// <summary>Re-evaluates full-screen state and shows or hides the bar accordingly.</summary>
     public void RefreshFullscreenState()
@@ -222,16 +232,22 @@ public partial class PanelWindow : Window
         }
 
         var isFullscreen = false;
+        var isMaximized = false;
         try
         {
             isFullscreen = FullscreenQuery?.Invoke() ?? false;
+            isMaximized = MaximizedQuery?.Invoke() ?? false;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Помилка перевірки повноекранного режиму", ex);
         }
 
-        var suppressed = ShouldSuppressForFullscreen(isFullscreen, _settings.Panel.HideInFullscreen, AutoHideMode);
+        var suppressed = ShouldSuppressForForeground(
+            isFullscreen,
+            isMaximized,
+            _settings.Panel.HideInFullscreen,
+            AutoHideMode);
         var available = !_userHidden && !suppressed;
         if (!available)
         {
@@ -247,7 +263,7 @@ public partial class PanelWindow : Window
         }
 
         _dockedVisible = shouldShow;
-        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={isFullscreen}, приховано через повноекранний={suppressed}, автоприховування={(AutoHideMode ? "увімк" : "вимк")})");
+        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={isFullscreen}, розгорнутий={isMaximized}, приховано={suppressed}, автоприховування={(AutoHideMode ? "увімк" : "вимк")})");
         if (AutoHideMode)
         {
             if (shouldShow)

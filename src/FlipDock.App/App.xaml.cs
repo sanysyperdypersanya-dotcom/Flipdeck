@@ -152,6 +152,7 @@ public partial class App : Application
         _panel = new PanelWindow(_panelVm, _settings);
         var panelHwnd = new WindowInteropHelper(_panel).Handle;
         _panel.FullscreenQuery = () => FullscreenDetector.IsFullscreen(Native.GetForegroundWindow(), panelHwnd);
+        _panel.MaximizedQuery = () => FullscreenDetector.IsMaximized(Native.GetForegroundWindow(), panelHwnd);
         AttachPanelEvents(_panel);
 
         _hotkey = new HotkeyService(_panel);
