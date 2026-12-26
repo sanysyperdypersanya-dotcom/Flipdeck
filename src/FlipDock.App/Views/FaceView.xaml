@@ -1,0 +1,104 @@
+<UserControl x:Class="FlipDock.App.Views.FaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False"
+             FontFamily="Segoe UI Variable Text, Segoe UI">
+    <UserControl.Resources>
+        <Style x:Key="BarButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Width" Value="42" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="Transparent">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                      Focusable="False" VerticalAlignment="Stretch">
+            <ItemsControl ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                          Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
+                                ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
+                            <Grid Width="36" Height="42" Background="Transparent">
+                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource MutedBrush}"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
+                                           Visibility="{Binding InitialVisibility}" />
+                                <Image Source="{Binding Icon}" Width="24" Height="24"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Visibility="{Binding IconVisibility}" />
+                                <Border Width="16" Height="3" CornerRadius="1.5"
+                                        Background="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
+                                        HorizontalAlignment="Center" Margin="0,0,0,3"
+                                        Visibility="{Binding RunningVisibility}" />
+                                <Border Width="18" Height="3" CornerRadius="1.5"
+                                        Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom"
+                                        HorizontalAlignment="Center" Margin="0,0,0,3"
+                                        Visibility="{Binding ActiveVisibility}" />
+                                <Border Background="{DynamicResource FlyoutBackgroundBrush}"
+                                        BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
+                                        CornerRadius="6" Padding="3,0" MinWidth="15" Height="15"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,1,-2,0" Visibility="{Binding BadgeVisibility}">
+                                    <TextBlock Text="{Binding BadgeText}" FontSize="9"
+                                               Foreground="{DynamicResource TextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                            </Grid>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <TextBlock Grid.Column="0" Text="Тут поки порожньо — правий клік по панелі → «Налаштування…», щоб закріпити програми"
+                   FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0"
+                   IsHitTestVisible="False" Visibility="{Binding EmptyVisibility}" />
+
+        <Border Grid.Column="1" Background="{DynamicResource WidgetBackgroundBrush}" CornerRadius="8"
+                Margin="6,6,6,6" Padding="4,0" Visibility="{Binding WidgetsVisibility}">
+            <ItemsControl ItemsSource="{Binding Widgets}" VerticalAlignment="Center" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </Border>
+    </Grid>
+</UserControl>

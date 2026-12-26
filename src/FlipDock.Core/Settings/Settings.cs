@@ -1,0 +1,292 @@
+using System.Text.Json;
+using FlipDock.Core.Apps;
+using FlipDock.Core.Input;
+using FlipDock.Core.Storage;
+using FlipDock.Core.Widgets;
+
+namespace FlipDock.Core.Settings;
+
+public enum ThemeMode
+{
+    System,
+    Dark,
+    Light,
+}
+
+public sealed class PanelSettings
+{
+    public const int MinHeight = 36;
+    public const int MaxHeight = 96;
+
+    /// <summary>Bar height in DIPs.</summary>
+    public int Height { get; set; } = 52;
+
+    public bool HideInFullscreen { get; set; } = true;
+}
+
+public sealed class FaceConfig
+{
+    public const int MaxTitleLength = 40;
+
+    public string Title { get; set; } = string.Empty;
+    public List<PinnedApp> PinnedApps { get; set; } = [];
+    public List<WidgetConfig> Widgets { get; set; } = [];
+
+    public static FaceConfig CreateDefault(int index) => index == 1
+        ? new FaceConfig
+        {
+            Title = "Сторона 2",
+            Widgets = [WidgetTypes.CreateDefault(WidgetTypes.Clock)!],
+        }
+        : new FaceConfig
+        {
+            Title = "Сторона 1",
+            Widgets =
+            [
+                WidgetTypes.CreateDefault(WidgetTypes.Clock)!,
+                WidgetTypes.CreateDefault(WidgetTypes.System)!,
+            ],
+        };
+}
+
+public class AppSettings
+{
+    public const int CurrentVersion = 1;
+
+    public int Version { get; set; } = CurrentVersion;
+    public string Hotkey { get; set; } = HotkeyGesture.DefaultText;
+    public ThemeMode Theme { get; set; } = ThemeMode.System;
+    public int ActiveFace { get; set; }
+    public PanelSettings Panel { get; set; } = new();
+    public List<FaceConfig> Faces { get; set; } =
+    [
+        FaceConfig.CreateDefault(0),
+        FaceConfig.CreateDefault(1),
+    ];
+
+    /// <summary>Deep copy through the same JSON contract, used by the settings editor for staged edits.</summary>
+    public AppSettings Clone()
+    {
+        var json = JsonSerializer.Serialize(this, AtomicJsonFile.Options);
+        return JsonSerializer.Deserialize<AppSettings>(json, AtomicJsonFile.Options) ?? new AppSettings();
+    }
+}
+
+/// <summary>Repairs loaded or edited settings: exactly two faces, valid ids and known widget types, clamped sizes.</summary>
+public static class SettingsNormalizer
+{
+    public static AppSettings Normalize(AppSettings? settings)
+    {
+        var value = settings ?? new AppSettings();
+        value.Version = AppSettings.CurrentVersion;
+        value.Hotkey = string.IsNullOrWhiteSpace(value.Hotkey) ? HotkeyGesture.DefaultText : value.Hotkey.Trim();
+        if (!Enum.IsDefined(value.Theme))
+        {
+            value.Theme = ThemeMode.System;
+        }
+
+        value.ActiveFace = value.ActiveFace == 1 ? 1 : 0;
+        value.Panel ??= new PanelSettings();
+        value.Panel.Height = Math.Clamp(value.Panel.Height, PanelSettings.MinHeight, PanelSettings.MaxHeight);
+
+        value.Faces ??= [];
+        while (value.Faces.Count < 2)
+        {
+            value.Faces.Add(FaceConfig.CreateDefault(value.Faces.Count));
+        }
+
+        if (value.Faces.Count > 2)
+        {
+            value.Faces.RemoveRange(2, value.Faces.Count - 2);
+        }
+
+        for (var i = 0; i < value.Faces.Count; i++)
+        {
+            NormalizeFace(value.Faces[i], i);
+        }
+
+        return value;
+    }
+
+    public static AppSettings NormalizeDeep(AppSettings? settings) => Normalize(settings?.Clone() ?? new AppSettings());
+
+    private static void NormalizeFace(FaceConfig face, int index)
+    {
+        face.Title = string.IsNullOrWhiteSpace(face.Title) ? $"Сторона {index + 1}" : face.Title.Trim();
+        if (face.Title.Length > FaceConfig.MaxTitleLength)
+        {
+            face.Title = face.Title[..FaceConfig.MaxTitleLength];
+        }
+
+        face.PinnedApps ??= [];
+        var pinned = new List<PinnedApp>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var app in face.PinnedApps)
+        {
+            if (app is null)
+            {
+                continue;
+            }
+
+            NormalizePinnedApp(app);
+            if (app.Target.Length == 0 && string.IsNullOrWhiteSpace(app.AppUserModelId))
+            {
+                continue;
+            }
+
+            if (seenIds.Add(app.Id))
+            {
+                pinned.Add(app);
+            }
+        }
+
+        face.PinnedApps = pinned;
+
+        face.Widgets ??= [];
+        var widgets = new List<WidgetConfig>();
+        var seenWidgetIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var widget in face.Widgets)
+        {
+            if (widget is null || !WidgetTypes.IsKnown(widget.Type))
+            {
+                continue;
+            }
+
+            widget.Type = widget.Type.Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(widget.Id))
+            {
+                widget.Id = Guid.NewGuid().ToString("N");
+            }
+            else
+            {
+                widget.Id = widget.Id.Trim();
+            }
+
+            if (seenWidgetIds.Add(widget.Id))
+            {
+                widgets.Add(widget);
+            }
+        }
+
+        face.Widgets = widgets;
+    }
+
+    public static void NormalizePinnedApp(PinnedApp app)
+    {
+        app.Target = (app.Target ?? string.Empty).Trim();
+        app.Name = (app.Name ?? string.Empty).Trim();
+        app.Arguments ??= string.Empty;
+        app.WorkingDirectory = (app.WorkingDirectory ?? string.Empty).Trim();
+        app.AppUserModelId = string.IsNullOrWhiteSpace(app.AppUserModelId) ? null : app.AppUserModelId.Trim();
+
+        var aumid = app.AppUserModelId;
+        if (aumid is null && app.Target.StartsWith(PinnedApp.AppsFolderTargetPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var rel = app.Target[PinnedApp.AppsFolderTargetPrefix.Length..].Trim();
+            if (rel.Length > 0)
+            {
+                aumid = rel;
+            }
+        }
+
+        if (aumid is not null)
+        {
+            app.AppUserModelId = aumid;
+            if (app.Target.Length == 0)
+            {
+                app.Target = PinnedApp.AppsFolderTargetPrefix + aumid;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(app.Id))
+        {
+            app.Id = aumid is not null
+                ? PinnedApp.AumidId(aumid)
+                : app.Target.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)
+                    ? PinnedApp.ShortcutId(app.Target)
+                    : PinnedApp.ExeId(app.Target);
+        }
+        else
+        {
+            app.Id = app.Id.Trim();
+        }
+
+        if (app.Name.Length == 0)
+        {
+            app.Name = aumid ?? PinnedApp.DefaultName(app.Target);
+        }
+
+        if (app.Name.Length > 80)
+        {
+            app.Name = app.Name[..80];
+        }
+
+        if (string.IsNullOrWhiteSpace(app.IconSource))
+        {
+            app.IconSource = aumid is not null ? PinnedApp.AumidPrefix + aumid : app.Target;
+        }
+    }
+}
+
+public sealed record SettingsLoadResult(AppSettings Settings, string? Warning, bool CreatedDefaults);
+
+/// <summary>Loads and atomically writes settings.json, recovering from corrupt or unsupported files.</summary>
+public sealed class SettingsStore
+{
+    public SettingsStore(string? directory = null)
+    {
+        var dataDirectory = directory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "FlipDock");
+        FilePath = Path.Combine(dataDirectory, "settings.json");
+    }
+
+    public string FilePath { get; }
+
+    public SettingsLoadResult Load()
+    {
+        if (!File.Exists(FilePath))
+        {
+            return new SettingsLoadResult(SettingsNormalizer.Normalize(new AppSettings()), null, CreatedDefaults: true);
+        }
+
+        try
+        {
+            var settings = AtomicJsonFile.Read<AppSettings>(FilePath);
+            if (settings is null)
+            {
+                return Recover("файл порожній");
+            }
+
+            if (settings.Version != AppSettings.CurrentVersion)
+            {
+                return Recover($"непідтримувана версія {settings.Version}");
+            }
+
+            return new SettingsLoadResult(SettingsNormalizer.Normalize(settings), null, CreatedDefaults: false);
+        }
+        catch (Exception ex) when (IsRecoverable(ex))
+        {
+            return Recover($"помилка читання: {ex.Message}");
+        }
+    }
+
+    public void Save(AppSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        var normalized = SettingsNormalizer.Normalize(settings);
+        AtomicJsonFile.Write(FilePath, normalized);
+    }
+
+    private SettingsLoadResult Recover(string reason)
+    {
+        var backup = AtomicJsonFile.TryQuarantine(FilePath);
+        var warning = backup is null
+            ? $"Не вдалося прочитати settings.json ({reason}). Застосовано типові налаштування."
+            : $"Файл settings.json пошкоджено ({reason}). Його перенесено в {Path.GetFileName(backup)}, застосовано типові налаштування.";
+        return new SettingsLoadResult(SettingsNormalizer.Normalize(new AppSettings()), warning, CreatedDefaults: true);
+    }
+
+    private static bool IsRecoverable(Exception ex) =>
+        ex is JsonException or NotSupportedException or IOException or UnauthorizedAccessException;
+}

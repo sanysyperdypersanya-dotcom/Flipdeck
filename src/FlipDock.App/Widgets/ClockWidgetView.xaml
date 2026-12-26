@@ -1,0 +1,33 @@
+<UserControl x:Class="FlipDock.App.Widgets.ClockWidgetView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:FlipDock.App.Widgets"
+             Tag="fd-interactive" Cursor="Hand" Focusable="False"
+             FontFamily="Segoe UI Variable Text, Segoe UI"
+             MouseLeftButtonUp="OnClick">
+    <Grid>
+        <Border x:Name="HoverBorder" CornerRadius="6" Padding="8,2" Background="Transparent">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Style.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <StackPanel VerticalAlignment="Center" ToolTip="Клацніть, щоб відкрити календар">
+                <TextBlock Text="{Binding TimeText}" FontSize="16" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Right" />
+                <TextBlock Text="{Binding DateText}" FontSize="11"
+                           Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Right" />
+            </StackPanel>
+        </Border>
+
+        <Popup x:Name="CalPopup" PlacementTarget="{Binding ElementName=HoverBorder}" Placement="Bottom"
+               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" VerticalOffset="4">
+            <local:CalendarFlyout x:Name="Calendar" Margin="8,4,8,10" />
+        </Popup>
+    </Grid>
+</UserControl>

@@ -1,0 +1,42 @@
+<Window x:Class="FlipDock.App.PanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:FlipDock.App.Views"
+        Title="FlipDock" Icon="Assets/FlipDock.ico"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        ShowActivated="False" WindowStartupLocation="Manual" Height="52" Width="800" Left="0" Top="0"
+        Background="{DynamicResource PanelBackgroundBrush}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
+        PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
+        PreviewMouseRightButtonUp="OnPreviewMouseRightButtonUp"
+        Closing="OnClosing">
+    <Grid Background="{DynamicResource PanelBackgroundBrush}">
+        <Border x:Name="FlipHost" Background="{DynamicResource PanelBackgroundBrush}"
+                RenderTransformOrigin="0.5,0.5" ClipToBounds="True">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="FlipScale" ScaleY="1" />
+            </Border.RenderTransform>
+            <Grid>
+                <ContentControl Focusable="False" Content="{Binding ActiveFaceViewModel}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate>
+                            <views:FaceView />
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+                <Border x:Name="FlipShade" Background="Black" Opacity="0" IsHitTestVisible="False" />
+            </Grid>
+        </Border>
+
+        <Border x:Name="ErrorToast" Visibility="Collapsed" HorizontalAlignment="Center"
+                VerticalAlignment="Bottom" Background="{DynamicResource ErrorBackgroundBrush}"
+                CornerRadius="6" Padding="10,3" Margin="12,0,12,4" IsHitTestVisible="False">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorTextBrush}" FontSize="11"
+                       TextTrimming="CharacterEllipsis" MaxWidth="560" />
+        </Border>
+
+        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource PanelBorderBrush}"
+                IsHitTestVisible="False" />
+    </Grid>
+</Window>

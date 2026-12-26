@@ -1,0 +1,98 @@
+namespace FlipDock.App;
+
+/// <summary>Tray icon and menu: show/hide, flip, settings, autostart, exit.</summary>
+public sealed class TrayService : IDisposable
+{
+    private readonly System.Windows.Forms.NotifyIcon _icon;
+    private readonly System.Windows.Forms.ToolStripMenuItem _toggleItem;
+    private readonly System.Windows.Forms.ToolStripMenuItem _autostartItem;
+
+    public TrayService()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+
+        _toggleItem = new System.Windows.Forms.ToolStripMenuItem("Сховати панель");
+        _toggleItem.Click += (_, _) => ShowHideRequested?.Invoke();
+        menu.Items.Add(_toggleItem);
+
+        var flip = new System.Windows.Forms.ToolStripMenuItem("Перегорнути панель");
+        flip.Click += (_, _) => FlipRequested?.Invoke();
+        menu.Items.Add(flip);
+
+        var settings = new System.Windows.Forms.ToolStripMenuItem("Налаштування…");
+        settings.Click += (_, _) => SettingsRequested?.Invoke();
+        menu.Items.Add(settings);
+
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+
+        _autostartItem = new System.Windows.Forms.ToolStripMenuItem("Автозапуск") { CheckOnClick = false };
+        _autostartItem.Click += (_, _) => AutostartRequested?.Invoke();
+        menu.Items.Add(_autostartItem);
+
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+
+        var exit = new System.Windows.Forms.ToolStripMenuItem("Вихід");
+        exit.Click += (_, _) => ExitRequested?.Invoke();
+        menu.Items.Add(exit);
+
+        _icon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = LoadIcon(),
+            Text = "FlipDock — панель",
+            Visible = true,
+            ContextMenuStrip = menu,
+        };
+        _icon.DoubleClick += (_, _) => SettingsRequested?.Invoke();
+    }
+
+    public event Action? ShowHideRequested;
+    public event Action? FlipRequested;
+    public event Action? SettingsRequested;
+    public event Action? AutostartRequested;
+    public event Action? ExitRequested;
+
+    public void SetPanelVisible(bool visible) =>
+        _toggleItem.Text = visible ? "Сховати панель" : "Показати панель";
+
+    public void SetAutostartState(bool enabled) => _autostartItem.Checked = enabled;
+
+    public void ShowBalloon(string text, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.Info)
+    {
+        try
+        {
+            _icon.ShowBalloonTip(4000, "FlipDock", text, icon);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не вдалося показати сповіщення в треї", ex);
+        }
+    }
+
+    public void Dispose()
+    {
+        _icon.Visible = false;
+        _icon.Dispose();
+    }
+
+    private static System.Drawing.Icon LoadIcon()
+    {
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exe))
+            {
+                var icon = System.Drawing.Icon.ExtractAssociatedIcon(exe);
+                if (icon is not null)
+                {
+                    return icon;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Error("Не вдалося завантажити іконку застосунку", ex);
+        }
+
+        return System.Drawing.SystemIcons.Application;
+    }
+}
