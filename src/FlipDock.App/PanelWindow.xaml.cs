@@ -205,6 +205,14 @@ public partial class PanelWindow : Window
         RefreshFullscreenState();
     }
 
+    /// <summary>
+    /// True when the bar must stay hidden over a full-screen app. Auto-hide mode always suppresses
+    /// the bar in full screen (even if the normal "hide in fullscreen" setting is off), because an
+    /// edge-hover overlay must not cover full-screen games/videos.
+    /// </summary>
+    public static bool ShouldSuppressForFullscreen(bool isFullscreen, bool hideInFullscreen, bool autoHideMode) =>
+        isFullscreen && (hideInFullscreen || autoHideMode);
+
     /// <summary>Re-evaluates full-screen state and shows or hides the bar accordingly.</summary>
     public void RefreshFullscreenState()
     {
@@ -213,17 +221,18 @@ public partial class PanelWindow : Window
             return;
         }
 
-        var fullscreen = false;
+        var isFullscreen = false;
         try
         {
-            fullscreen = _settings.Panel.HideInFullscreen && (FullscreenQuery?.Invoke() ?? false);
+            isFullscreen = FullscreenQuery?.Invoke() ?? false;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Помилка перевірки повноекранного режиму", ex);
         }
 
-        var available = !_userHidden && !fullscreen;
+        var suppressed = ShouldSuppressForFullscreen(isFullscreen, _settings.Panel.HideInFullscreen, AutoHideMode);
+        var available = !_userHidden && !suppressed;
         if (!available)
         {
             // Retract on fullscreen / tray hide; after that the user must hover the edge again.
@@ -238,7 +247,7 @@ public partial class PanelWindow : Window
         }
 
         _dockedVisible = shouldShow;
-        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={fullscreen}, автоприховування={(AutoHideMode ? "увімк" : "вимк")})");
+        AppLog.Info($"Панель [{_edge}]: видимість → {shouldShow} (повноекранний={isFullscreen}, приховано через повноекранний={suppressed}, автоприховування={(AutoHideMode ? "увімк" : "вимк")})");
         if (AutoHideMode)
         {
             if (shouldShow)
