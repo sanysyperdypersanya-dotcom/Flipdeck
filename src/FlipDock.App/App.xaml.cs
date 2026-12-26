@@ -97,6 +97,7 @@ public partial class App : Application
             new LaunchService(),
             _icons,
             CreateWidget,
+            path => _catalog?.FromFile(path)?.ToPinnedApp(),
             SaveSettings);
         _panelVm.ErrorOccurred += message => _panel?.ShowError(message);
 

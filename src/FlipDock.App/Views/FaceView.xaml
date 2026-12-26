@@ -9,7 +9,7 @@
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Width" Value="42" />
             <Setter Property="Height" Value="44" />
-            <Setter Property="Margin" Value="1,0" />
+            <Setter Property="Margin" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
@@ -31,9 +31,38 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <!-- Small hover badges on a tile: pin (unpinned running app) and close (any running app). -->
+        <Style x:Key="BadgeButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,1,0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{DynamicResource FlyoutBackgroundBrush}"
+                                BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
-    <Grid Background="Transparent">
+    <Grid Background="Transparent" AllowDrop="True"
+          DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -50,42 +79,71 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
-                                ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
-                            <Grid Width="36" Height="42" Background="Transparent">
-                                <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource MutedBrush}"
+                        <Grid x:Name="ItemRoot" Width="44" Height="44" Background="Transparent">
+                            <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
+                                    PreviewMouseDown="OnItemPreviewMouseDown"
+                                    ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
+                                <Grid Width="36" Height="42" Background="Transparent">
+                                    <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource MutedBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
+                                               Visibility="{Binding InitialVisibility}" />
+                                    <Image Source="{Binding Icon}" Width="24" Height="24"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
-                                           Visibility="{Binding InitialVisibility}" />
-                                <Image Source="{Binding Icon}" Width="24" Height="24"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
-                                       RenderOptions.BitmapScalingMode="HighQuality"
-                                       Visibility="{Binding IconVisibility}" />
-                                <Border Width="16" Height="3" CornerRadius="1.5"
-                                        Background="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
-                                        HorizontalAlignment="Center" Margin="0,0,0,3"
-                                        Visibility="{Binding RunningVisibility}" />
-                                <Border Width="18" Height="3" CornerRadius="1.5"
-                                        Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom"
-                                        HorizontalAlignment="Center" Margin="0,0,0,3"
-                                        Visibility="{Binding ActiveVisibility}" />
-                                <Border Background="{DynamicResource FlyoutBackgroundBrush}"
-                                        BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
-                                        CornerRadius="6" Padding="3,0" MinWidth="15" Height="15"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Margin="0,1,-2,0" Visibility="{Binding BadgeVisibility}">
-                                    <TextBlock Text="{Binding BadgeText}" FontSize="9"
-                                               Foreground="{DynamicResource TextBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                </Border>
-                            </Grid>
-                        </Button>
+                                           RenderOptions.BitmapScalingMode="HighQuality"
+                                           Visibility="{Binding IconVisibility}" />
+                                    <Border Width="16" Height="3" CornerRadius="1.5"
+                                            Background="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
+                                            HorizontalAlignment="Center" Margin="0,0,0,3"
+                                            Visibility="{Binding RunningVisibility}" />
+                                    <Border Width="18" Height="3" CornerRadius="1.5"
+                                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom"
+                                            HorizontalAlignment="Center" Margin="0,0,0,3"
+                                            Visibility="{Binding ActiveVisibility}" />
+                                    <Border Background="{DynamicResource FlyoutBackgroundBrush}"
+                                            BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
+                                            CornerRadius="6" Padding="3,0" MinWidth="15" Height="15"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Margin="0,1,-2,0" Visibility="{Binding BadgeVisibility}">
+                                        <TextBlock Text="{Binding BadgeText}" FontSize="9"
+                                                   Foreground="{DynamicResource TextBrush}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
+                            </Button>
+
+                            <StackPanel x:Name="Badges" Orientation="Horizontal" HorizontalAlignment="Right"
+                                        VerticalAlignment="Top" Margin="0,1,2,0">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=ItemRoot}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <Button Style="{StaticResource BadgeButtonStyle}" Click="OnPinBadgeClick"
+                                        Visibility="{Binding PinBadgeVisibility}"
+                                        ToolTip="Закріпити на цій стороні" AutomationProperties.Name="Закріпити на панелі">
+                                    <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                </Button>
+                                <Button Style="{StaticResource BadgeButtonStyle}" Click="OnCloseBadgeClick"
+                                        Visibility="{Binding CloseBadgeVisibility}"
+                                        ToolTip="{Binding CloseBadgeToolTip}" AutomationProperties.Name="Закрити вікно">
+                                    <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
 
-        <TextBlock Grid.Column="0" Text="Тут поки порожньо — правий клік по панелі → «Налаштування…», щоб закріпити програми"
+        <TextBlock Grid.Column="0" Text="Тут поки порожньо — перетягніть програму чи ярлик на панель, або правий клік → «Налаштування…»"
                    FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
                    VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0"
                    IsHitTestVisible="False" Visibility="{Binding EmptyVisibility}" />
@@ -99,6 +157,13 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
+        </Border>
+
+        <Border x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed"
+                Background="{DynamicResource AccentBrush}" CornerRadius="8" Margin="4" IsHitTestVisible="False">
+            <TextBlock Text="{Binding DropHintText}" Foreground="{DynamicResource AccentTextBrush}"
+                       FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" Margin="12,0" />
         </Border>
     </Grid>
 </UserControl>

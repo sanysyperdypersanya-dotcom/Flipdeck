@@ -81,6 +81,25 @@ public class AppSettings
     }
 }
 
+/// <summary>Edits a face's pinned list; shared by the settings window, panel badges and drag-and-drop.</summary>
+public static class FaceEditing
+{
+    /// <summary>Normalizes the app and appends it unless an app with the same id is already pinned on the face.</summary>
+    public static bool AddPinned(FaceConfig face, PinnedApp app)
+    {
+        ArgumentNullException.ThrowIfNull(face);
+        ArgumentNullException.ThrowIfNull(app);
+        SettingsNormalizer.NormalizePinnedApp(app);
+        if (face.PinnedApps.Any(p => string.Equals(p.Id, app.Id, StringComparison.OrdinalIgnoreCase)))
+        {
+            return false;
+        }
+
+        face.PinnedApps.Add(app);
+        return true;
+    }
+}
+
 /// <summary>Repairs loaded or edited settings: exactly two faces, valid ids and known widget types, clamped sizes.</summary>
 public static class SettingsNormalizer
 {

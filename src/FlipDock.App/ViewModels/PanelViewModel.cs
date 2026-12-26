@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using FlipDock.App.Services;
@@ -18,6 +19,7 @@ public sealed class PanelViewModel : ObservableObject
     private readonly LaunchService _launcher;
     private readonly IIconProvider _icons;
     private readonly Func<WidgetConfig, WidgetViewModelBase?> _widgetFactory;
+    private readonly Func<string, PinnedApp?> _resolveFileApp;
     private readonly Action _saveRequested;
     private AppSettings _settings;
     private IReadOnlyList<RunningWindowGroup> _runningGroups = [];
@@ -31,12 +33,14 @@ public sealed class PanelViewModel : ObservableObject
         LaunchService launcher,
         IIconProvider icons,
         Func<WidgetConfig, WidgetViewModelBase?> widgetFactory,
+        Func<string, PinnedApp?> resolveFileApp,
         Action saveRequested)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
         _icons = icons ?? throw new ArgumentNullException(nameof(icons));
         _widgetFactory = widgetFactory ?? throw new ArgumentNullException(nameof(widgetFactory));
+        _resolveFileApp = resolveFileApp ?? throw new ArgumentNullException(nameof(resolveFileApp));
         _saveRequested = saveRequested ?? throw new ArgumentNullException(nameof(saveRequested));
         ApplySettings(settings);
     }
@@ -235,15 +239,70 @@ public sealed class PanelViewModel : ObservableObject
         }
 
         var face = _settings.Faces[faceIndex];
-        SettingsNormalizer.NormalizePinnedApp(app);
-        if (face.PinnedApps.Any(p => string.Equals(p.Id, app.Id, StringComparison.OrdinalIgnoreCase)))
+        if (!FaceEditing.AddPinned(face, app))
         {
             return;
         }
 
-        face.PinnedApps.Add(app);
         SaveQuietly();
         RebuildItems();
+    }
+
+    /// <summary>
+    /// Pins files dropped onto the bar (programs, shortcuts, scripts) to the currently visible face.
+    /// Unsupported or unresolvable files are reported via ErrorOccurred.
+    /// </summary>
+    public void AddDroppedFiles(IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0)
+        {
+            return;
+        }
+
+        var face = _settings.Faces[Math.Clamp(_activeFace, 0, 1)];
+        var added = 0;
+        var failed = new List<string>();
+        foreach (var path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                continue;
+            }
+
+            PinnedApp? app = null;
+            try
+            {
+                app = _resolveFileApp(path);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                AppLog.Error($"Не вдалося розпізнати «{path}» для закріплення", ex);
+            }
+
+            if (app is null)
+            {
+                failed.Add(Path.GetFileName(path));
+                continue;
+            }
+
+            if (FaceEditing.AddPinned(face, app))
+            {
+                added++;
+            }
+        }
+
+        if (added > 0)
+        {
+            AppLog.Info($"Закріплено перетягуванням: {added} (сторона {_activeFace + 1})");
+            SaveQuietly();
+            RebuildItems();
+        }
+
+        if (failed.Count > 0)
+        {
+            ErrorOccurred?.Invoke(
+                $"Не вдалося закріпити: {string.Join(", ", failed)}. Підходять .exe, .lnk, .bat, .cmd, .msc, .cpl, .appref-ms.");
+        }
     }
 
     public void Unpin(BarItemViewModel item)
@@ -381,6 +440,14 @@ public sealed class FaceViewModel : ObservableObject
     public void Activate(BarItemViewModel item, FrameworkElement? anchor, bool shift) =>
         _owner.ActivateItem(item, anchor, shift);
 
+    public string DropHintText => $"Відпустіть, щоб закріпити на стороні «{Config.Title.Trim()}»";
+
+    public void CloseItem(BarItemViewModel item) => _owner.CloseItem(item);
+
+    public void PinToCurrentFace(BarItemViewModel item) => _owner.Pin(item, _owner.ActiveFace);
+
+    public void AddDroppedFiles(IReadOnlyList<string> files) => _owner.AddDroppedFiles(files);
+
     public void DisposeWidgets()
     {
         foreach (var widget in Widgets)
@@ -432,6 +499,14 @@ public sealed class BarItemViewModel
     public Visibility BadgeVisibility => Model.WindowCount > 1 ? Visibility.Visible : Visibility.Collapsed;
 
     public string BadgeText => Model.WindowCount.ToString();
+
+    /// <summary>Shown on hover for unpinned running apps: pin them to the current face with one click.</summary>
+    public Visibility PinBadgeVisibility => IsRunning && !Model.IsPinned ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Shown on hover for any running app: close its window(s) without activating it.</summary>
+    public Visibility CloseBadgeVisibility => IsRunning ? Visibility.Visible : Visibility.Collapsed;
+
+    public string CloseBadgeToolTip => Model.WindowCount > 1 ? $"Закрити всі вікна ({Model.WindowCount})" : "Закрити вікно";
 
     public string ToolTipText => Model.WindowCount > 1 ? $"{Title} ({Model.WindowCount} вікна)" : Title;
 }
