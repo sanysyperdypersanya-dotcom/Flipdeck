@@ -79,16 +79,11 @@ public partial class PanelWindow : Window
     /// <summary>Returns true when an external maximized window owns the foreground on the primary monitor.</summary>
     public Func<bool>? MaximizedQuery { get; set; }
 
-    /// <summary>Set by App; controls the wording of the taskbar-replacement context menu item.</summary>
-    public bool ReplaceModeEnabled { get; set; }
-
     /// <summary>Set by App; controls the wording of the auto-hide context menu item.</summary>
     public bool AutoHideChecked { get; set; }
 
     /// <summary>True while the top bar is in auto-hide mode (retracted by default, revealed as a non-reserving peek).</summary>
     public bool AutoHideMode { get; private set; }
-
-    public void SetReplaceModeEnabled(bool enabled) => ReplaceModeEnabled = enabled;
 
     public void SetAutoHideChecked(bool enabled) => AutoHideChecked = enabled;
 
@@ -154,9 +149,6 @@ public partial class PanelWindow : Window
 
     /// <summary>Raised whenever the bar becomes visible or hidden (fullscreen, user hide, dock start).</summary>
     public event Action? DockedVisibilityChanged;
-
-    /// <summary>Toggling replacement of the native taskbar from the context menu.</summary>
-    public event Action? ReplaceModeRequested;
 
     /// <summary>Toggling auto-hide of the top bar from the context menu.</summary>
     public event Action? AutoHideToggleRequested;
@@ -452,9 +444,6 @@ public partial class PanelWindow : Window
         menu.Items.Add(MenuItemFor("Перегорнути панель", () => FlipGesture?.Invoke(), _settings.Hotkey));
         menu.Items.Add(MenuItemFor("Сховати панель", () => UserHideRequested?.Invoke(true)));
         menu.Items.Add(Divider());
-        menu.Items.Add(MenuItemFor(
-            ReplaceModeEnabled ? "Повернути рідну панель завдань" : "Замінити панель завдань FlipDock",
-            () => ReplaceModeRequested?.Invoke()));
         menu.Items.Add(MenuItemFor(
             AutoHideChecked ? "Вимкнути автоприховування верхньої панелі" : "Увімкнути автоприховування верхньої панелі",
             () => AutoHideToggleRequested?.Invoke()));

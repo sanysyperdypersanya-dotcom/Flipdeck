@@ -48,11 +48,8 @@ public partial class SettingsWindow : Window
         HeightSlider.Value = Math.Clamp(_draft.Panel.Height, PanelSettings.MinHeight, PanelSettings.MaxHeight);
         HeightValueText.Text = $"{(int)Math.Round(HeightSlider.Value)} пікс.";
         HideFullscreenCheck.IsChecked = _draft.Panel.HideInFullscreen;
-        ReplaceTaskbarCheck.IsChecked = _draft.Panel.ReplaceTaskbar;
         AutoHideTopCheck.IsChecked = _draft.Panel.AutoHideTop;
-        SeparateRunningCheck.IsChecked = _draft.Panel.SeparateRunning;
         TopStyleCombo.SelectedIndex = _draft.Panel.TopVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
-        BottomStyleCombo.SelectedIndex = _draft.Panel.BottomVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
         HotkeyBox.Text = _draft.Hotkey;
         ThemeCombo.SelectedIndex = (int)_draft.Theme;
         AutostartCheck.IsChecked = SafeGetAutostart();
@@ -469,13 +466,8 @@ public partial class SettingsWindow : Window
         SaveErrorText.Text = string.Empty;
         _draft.Panel.Height = (int)Math.Round(HeightSlider.Value);
         _draft.Panel.HideInFullscreen = HideFullscreenCheck.IsChecked == true;
-        _draft.Panel.ReplaceTaskbar = ReplaceTaskbarCheck.IsChecked == true;
         _draft.Panel.AutoHideTop = AutoHideTopCheck.IsChecked == true;
-        _draft.Panel.SeparateRunning = SeparateRunningCheck.IsChecked == true;
         _draft.Panel.TopVisualStyle = TopStyleCombo.SelectedIndex == 1
-            ? PanelVisualStyle.IconTiles
-            : PanelVisualStyle.Capsule;
-        _draft.Panel.BottomVisualStyle = BottomStyleCombo.SelectedIndex == 1
             ? PanelVisualStyle.IconTiles
             : PanelVisualStyle.Capsule;
         _draft.Theme = (ThemeMode)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);

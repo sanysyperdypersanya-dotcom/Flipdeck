@@ -55,19 +55,9 @@
                                 <ColumnDefinition Width="220" />
                                 <ColumnDefinition Width="280" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Стиль верхньої панелі" FontSize="13"
-                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,8" />
-                            <ComboBox x:Name="TopStyleCombo" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
-                                <ComboBoxItem Content="Капсула (іконки й віджети разом)" />
-                                <ComboBoxItem Content="Окремі плитки" />
-                            </ComboBox>
-                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Стиль нижнього дока" FontSize="13"
+                            <TextBlock Grid.Column="0" Text="Стиль верхньої панелі" FontSize="13"
                                        Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                            <ComboBox x:Name="BottomStyleCombo" Grid.Row="1" Grid.Column="1">
+                            <ComboBox x:Name="TopStyleCombo" Grid.Column="1">
                                 <ComboBoxItem Content="Капсула (іконки й віджети разом)" />
                                 <ComboBoxItem Content="Окремі плитки" />
                             </ComboBox>
@@ -76,19 +66,9 @@
                         <CheckBox x:Name="HideFullscreenCheck" Foreground="{DynamicResource TextBrush}"
                                   Content="Ховати панель, коли відкрито застосунок на весь екран" Margin="0,0,0,12" />
 
-                        <CheckBox x:Name="ReplaceTaskbarCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12">
+                        <CheckBox x:Name="AutoHideTopCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
                             <TextBlock TextWrapping="Wrap" MaxWidth="580"
-                                       Text="Замінити нижню панель завдань Windows: рідна панель автоприховується, а знизу з’являється FlipDock. Двічі клацніть по рідній панелі (або наведіть на нижній край), щоб повернути її." />
-                        </CheckBox>
-
-                        <CheckBox x:Name="AutoHideTopCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12">
-                            <TextBlock TextWrapping="Wrap" MaxWidth="580"
-                                       Text="Автоприховування верхньої панелі: панель ховається й не займає місця на екрані, а з’являється, коли навести курсор на верхній край екрана (як автоприховування панелі завдань Windows). Нижній док у режимі заміни панелі завдань лишається видимим. Коли відкрито застосунок на весь екран або вікно розгорнуто на весь екран кнопкою розгортання, панель не з’являється навіть з автоприховуванням." />
-                        </CheckBox>
-
-                        <CheckBox x:Name="SeparateRunningCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
-                            <TextBlock TextWrapping="Wrap" MaxWidth="580"
-                                       Text="Розділяти відкриті програми між панелями (працює в режимі заміни панелі завдань): запущені з верхньої панелі показувати лише на ній, а все інше — відкрите з нижнього дока, робочого столу чи «Пуску» — лише на нижньому доку." />
+                                       Text="Автоприховування верхньої панелі: панель ховається й не займає місця на екрані, а з’являється, коли навести курсор на верхній край екрана (як автоприховування панелі завдань Windows). Коли відкрито застосунок на весь екран або вікно розгорнуто на весь екран кнопкою розгортання, панель не з’являється навіть з автоприховуванням." />
                         </CheckBox>
 
                         <TextBlock Text="Гаряча клавіша для перегортання" FontSize="13"
