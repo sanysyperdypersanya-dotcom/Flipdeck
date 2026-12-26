@@ -45,6 +45,29 @@
                                        Foreground="{DynamicResource MutedBrush}" />
                         </StackPanel>
 
+                        <Grid Margin="0,0,0,20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="220" />
+                                <ColumnDefinition Width="280" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Стиль верхньої панелі" FontSize="13"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,8" />
+                            <ComboBox x:Name="TopStyleCombo" Grid.Row="0" Grid.Column="1" Margin="0,0,0,8">
+                                <ComboBoxItem Content="Капсула (іконки й віджети разом)" />
+                                <ComboBoxItem Content="Окремі плитки" />
+                            </ComboBox>
+                            <TextBlock Grid.Row="1" Grid.Column="0" Text="Стиль нижнього дока" FontSize="13"
+                                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <ComboBox x:Name="BottomStyleCombo" Grid.Row="1" Grid.Column="1">
+                                <ComboBoxItem Content="Капсула (іконки й віджети разом)" />
+                                <ComboBoxItem Content="Окремі плитки" />
+                            </ComboBox>
+                        </Grid>
+
                         <CheckBox x:Name="HideFullscreenCheck" Foreground="{DynamicResource TextBrush}"
                                   Content="Ховати панель, коли відкрито застосунок на весь екран" Margin="0,0,0,12" />
 

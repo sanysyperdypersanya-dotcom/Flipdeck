@@ -47,6 +47,70 @@ public sealed class SettingsStoreTests
         Assert.Contains(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.Clock);
         Assert.DoesNotContain(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.System);
         Assert.DoesNotContain(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.Fans);
+        Assert.Equal(PanelVisualStyle.Capsule, result.Settings.Panel.TopVisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, result.Settings.Panel.BottomVisualStyle);
+    }
+
+    [Fact]
+    public void Old_settings_without_style_fields_load_as_capsules()
+    {
+        using var dir = new TempDir();
+        var store = new SettingsStore(dir.Path);
+        Directory.CreateDirectory(dir.Path);
+        File.WriteAllText(store.FilePath, "{ \"version\": 1, \"panel\": { \"height\": 48 } }");
+
+        var loaded = store.Load();
+
+        Assert.Null(loaded.Warning);
+        Assert.Equal(PanelVisualStyle.Capsule, loaded.Settings.Panel.TopVisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, loaded.Settings.Panel.BottomVisualStyle);
+    }
+
+    [Fact]
+    public void Round_trip_preserves_independent_top_and_bottom_styles()
+    {
+        using var dir = new TempDir();
+        var store = new SettingsStore(dir.Path);
+        var settings = new AppSettings
+        {
+            Panel = new PanelSettings
+            {
+                TopVisualStyle = PanelVisualStyle.IconTiles,
+                BottomVisualStyle = PanelVisualStyle.Capsule,
+            },
+        };
+
+        store.Save(settings);
+        var loaded = store.Load();
+
+        Assert.Equal(PanelVisualStyle.IconTiles, loaded.Settings.Panel.TopVisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, loaded.Settings.Panel.BottomVisualStyle);
+
+        settings.Panel.TopVisualStyle = PanelVisualStyle.Capsule;
+        settings.Panel.BottomVisualStyle = PanelVisualStyle.IconTiles;
+        store.Save(settings);
+        loaded = store.Load();
+
+        Assert.Equal(PanelVisualStyle.Capsule, loaded.Settings.Panel.TopVisualStyle);
+        Assert.Equal(PanelVisualStyle.IconTiles, loaded.Settings.Panel.BottomVisualStyle);
+    }
+
+    [Fact]
+    public void Normalize_repairs_unknown_visual_styles_to_capsules()
+    {
+        var settings = new AppSettings
+        {
+            Panel = new PanelSettings
+            {
+                TopVisualStyle = (PanelVisualStyle)999,
+                BottomVisualStyle = (PanelVisualStyle)(-1),
+            },
+        };
+
+        var normalized = SettingsNormalizer.Normalize(settings);
+
+        Assert.Equal(PanelVisualStyle.Capsule, normalized.Panel.TopVisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, normalized.Panel.BottomVisualStyle);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using FlipDock.App;
 using FlipDock.App.Services;
 using FlipDock.App.ViewModels;
 using FlipDock.Core.Apps;
@@ -73,6 +74,46 @@ public sealed class PanelViewModelTests
         Assert.Equal(2, settings.Faces[1].PinnedApps.Count);
         Assert.Equal(1, saves);
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Each_bar_exposes_its_own_visual_style_and_tracks_updated_settings()
+    {
+        var settings = new AppSettings();
+        settings.Panel.TopVisualStyle = PanelVisualStyle.IconTiles;
+        settings.Panel.BottomVisualStyle = PanelVisualStyle.Capsule;
+        var top = new PanelViewModel(
+            settings,
+            new LaunchService(),
+            new NullIcons(),
+            _ => null,
+            _ => null,
+            () => { },
+            DockEdge.Top);
+        var bottom = new PanelViewModel(
+            settings,
+            new LaunchService(),
+            new NullIcons(),
+            _ => null,
+            _ => null,
+            () => { },
+            DockEdge.Bottom);
+
+        Assert.Equal(PanelVisualStyle.IconTiles, top.VisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, bottom.VisualStyle);
+        Assert.Equal(PanelVisualStyle.IconTiles, top.ActiveFaceViewModel!.VisualStyle);
+
+        var next = settings.Clone();
+        next.Panel.TopVisualStyle = PanelVisualStyle.Capsule;
+        next.Panel.BottomVisualStyle = PanelVisualStyle.IconTiles;
+        var changed = new List<string?>();
+        top.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        top.ApplySettings(next);
+
+        Assert.Equal(PanelVisualStyle.Capsule, top.VisualStyle);
+        Assert.Equal(PanelVisualStyle.Capsule, top.ActiveFaceViewModel!.VisualStyle);
+        Assert.Contains(nameof(PanelViewModel.VisualStyle), changed);
     }
 
     [Fact]

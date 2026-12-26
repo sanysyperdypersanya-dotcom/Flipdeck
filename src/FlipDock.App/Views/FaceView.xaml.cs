@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using FlipDock.App.ViewModels;
+using FlipDock.Core.Settings;
 
 namespace FlipDock.App.Views;
 
@@ -10,6 +11,45 @@ public partial class FaceView : UserControl
     public FaceView()
     {
         InitializeComponent();
+        Loaded += (_, _) => ApplyVisualStyle();
+        DataContextChanged += (_, _) => ApplyVisualStyle();
+        SizeChanged += (_, _) => UpdateScrollerWidth();
+        WidgetHost.SizeChanged += (_, _) => UpdateScrollerWidth();
+    }
+
+    private PanelVisualStyle CurrentVisualStyle =>
+        (DataContext as FaceViewModel)?.VisualStyle ?? PanelVisualStyle.Capsule;
+
+    private void ApplyVisualStyle()
+    {
+        if (AppsColumn is null)
+        {
+            return;
+        }
+
+        AppsColumn.Width = CurrentVisualStyle == PanelVisualStyle.Capsule
+            ? GridLength.Auto
+            : new GridLength(1, GridUnitType.Star);
+        UpdateScrollerWidth();
+    }
+
+    private void UpdateScrollerWidth()
+    {
+        if (AppsScroller is null)
+        {
+            return;
+        }
+
+        if (CurrentVisualStyle != PanelVisualStyle.Capsule)
+        {
+            AppsScroller.ClearValue(MaxWidthProperty);
+            return;
+        }
+
+        var chrome = CapsuleSurface.Margin.Left + CapsuleSurface.Margin.Right
+            + CapsuleSurface.BorderThickness.Left + CapsuleSurface.BorderThickness.Right + 6;
+        var widgets = WidgetHost.Visibility == Visibility.Visible ? WidgetHost.ActualWidth : 0;
+        AppsScroller.MaxWidth = Math.Max(80, ActualWidth - chrome - widgets);
     }
 
     private void OnItemClick(object sender, RoutedEventArgs e)

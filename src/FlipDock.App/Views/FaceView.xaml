@@ -1,14 +1,16 @@
 <UserControl x:Class="FlipDock.App.Views.FaceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:FlipDock.Core.Settings;assembly=FlipDock.Core"
              Focusable="False"
              FontFamily="Segoe UI Variable Text, Segoe UI">
     <UserControl.Resources>
         <Style x:Key="BarButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Width" Value="42" />
-            <Setter Property="Height" Value="44" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
             <Setter Property="Margin" Value="0" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="Focusable" Value="False" />
@@ -16,20 +18,35 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                        <Grid>
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="13" />
+                            <Border x:Name="HoverBd" Background="{DynamicResource HoverBrush}"
+                                    CornerRadius="13" Opacity="0" />
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource HoverBrush}" />
+                                <Setter TargetName="HoverBd" Property="Opacity" Value="1" />
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource PressedBrush}" />
+                                <Setter TargetName="HoverBd" Property="Background" Value="{DynamicResource PressedBrush}" />
+                                <Setter TargetName="HoverBd" Property="Opacity" Value="1" />
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.VisualStyle, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                             Value="{x:Static settings:PanelVisualStyle.IconTiles}">
+                    <Setter Property="Background" Value="{DynamicResource TileBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource TileBorderBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                </DataTrigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Small hover badges on a tile: pin (unpinned running app) and close (any running app). -->
@@ -61,109 +78,154 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Background="Transparent" AllowDrop="True"
+    <Grid x:Name="FaceRoot" Background="Transparent" AllowDrop="True"
           DragEnter="OnDragOver" DragOver="OnDragOver" DragLeave="OnDragLeave" Drop="OnDrop">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-        </Grid.ColumnDefinitions>
+        <Border x:Name="CapsuleSurface">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Background" Value="{DynamicResource PanelBackgroundBrush}" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}" />
+                    <Setter Property="BorderThickness" Value="1" />
+                    <Setter Property="CornerRadius" Value="21" />
+                    <Setter Property="Margin" Value="8,3" />
+                    <Setter Property="HorizontalAlignment" Value="Center" />
+                    <Setter Property="VerticalAlignment" Value="Stretch" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding VisualStyle}"
+                                     Value="{x:Static settings:PanelVisualStyle.IconTiles}">
+                            <Setter Property="Background" Value="Transparent" />
+                            <Setter Property="BorderBrush" Value="Transparent" />
+                            <Setter Property="BorderThickness" Value="0" />
+                            <Setter Property="CornerRadius" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="HorizontalAlignment" Value="Stretch" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
 
-        <ScrollViewer Grid.Column="0" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
-                      Focusable="False" VerticalAlignment="Stretch">
-            <ItemsControl ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                          Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid x:Name="ItemRoot" Width="44" Height="44" Background="Transparent">
-                            <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
-                                    PreviewMouseDown="OnItemPreviewMouseDown"
-                                    ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
-                                <Grid Width="36" Height="42" Background="Transparent">
-                                    <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource MutedBrush}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
-                                               Visibility="{Binding InitialVisibility}" />
-                                    <Image Source="{Binding Icon}" Width="24" Height="24"
-                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
-                                           RenderOptions.BitmapScalingMode="HighQuality"
-                                           Visibility="{Binding IconVisibility}" />
-                                    <Border Width="16" Height="3" CornerRadius="1.5"
-                                            Background="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
-                                            HorizontalAlignment="Center" Margin="0,0,0,3"
-                                            Visibility="{Binding RunningVisibility}" />
-                                    <Border Width="18" Height="3" CornerRadius="1.5"
-                                            Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom"
-                                            HorizontalAlignment="Center" Margin="0,0,0,3"
-                                            Visibility="{Binding ActiveVisibility}" />
-                                    <Border Background="{DynamicResource FlyoutBackgroundBrush}"
-                                            BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
-                                            CornerRadius="6" Padding="3,0" MinWidth="15" Height="15"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top"
-                                            Margin="0,1,-2,0" Visibility="{Binding BadgeVisibility}">
-                                        <TextBlock Text="{Binding BadgeText}" FontSize="9"
-                                                   Foreground="{DynamicResource TextBrush}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                    </Border>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="AppsColumn" Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ScrollViewer x:Name="AppsScroller" Grid.Column="0" HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled" Focusable="False"
+                              VerticalAlignment="Stretch" HorizontalAlignment="Stretch" Padding="4,0">
+                    <ItemsControl ItemsSource="{Binding Items}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                  Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid x:Name="ItemRoot" Width="44" Height="40" Background="Transparent">
+                                    <Button Style="{StaticResource BarButtonStyle}" Click="OnItemClick"
+                                            PreviewMouseDown="OnItemPreviewMouseDown" HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Title}">
+                                        <Grid Width="34" Height="38" Background="Transparent">
+                                            <TextBlock Text="{Binding Initial}" FontSize="16" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource MutedBrush}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
+                                                       Visibility="{Binding InitialVisibility}" />
+                                            <Image Source="{Binding Icon}" Width="24" Height="24"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,5"
+                                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                                   Visibility="{Binding IconVisibility}" />
+                                            <Border Width="16" Height="3" CornerRadius="1.5"
+                                                    Background="{DynamicResource MutedBrush}" VerticalAlignment="Bottom"
+                                                    HorizontalAlignment="Center" Margin="0,0,0,2"
+                                                    Visibility="{Binding RunningVisibility}" />
+                                            <Border Width="18" Height="3" CornerRadius="1.5"
+                                                    Background="{DynamicResource AccentBrush}" VerticalAlignment="Bottom"
+                                                    HorizontalAlignment="Center" Margin="0,0,0,2"
+                                                    Visibility="{Binding ActiveVisibility}" />
+                                            <Border Background="{DynamicResource FlyoutBackgroundBrush}"
+                                                    BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1"
+                                                    CornerRadius="6" Padding="3,0" MinWidth="15" Height="15"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Margin="0,1,-2,0" Visibility="{Binding BadgeVisibility}">
+                                                <TextBlock Text="{Binding BadgeText}" FontSize="9"
+                                                           Foreground="{DynamicResource TextBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Border>
+                                        </Grid>
+                                    </Button>
+
+                                    <StackPanel x:Name="Badges" Orientation="Horizontal" HorizontalAlignment="Right"
+                                                VerticalAlignment="Top" Margin="0,0,0,0">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMouseOver, ElementName=ItemRoot}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <Button Style="{StaticResource BadgeButtonStyle}" Click="OnPinBadgeClick"
+                                                Visibility="{Binding PinBadgeVisibility}"
+                                                ToolTip="Закріпити на цій стороні" AutomationProperties.Name="Закріпити на панелі">
+                                            <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                        <Button Style="{StaticResource BadgeButtonStyle}" Click="OnCloseBadgeClick"
+                                                Visibility="{Binding CloseBadgeVisibility}"
+                                                ToolTip="{Binding CloseBadgeToolTip}" AutomationProperties.Name="Закрити вікно">
+                                            <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
+                                        </Button>
+                                    </StackPanel>
                                 </Grid>
-                            </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
 
-                            <StackPanel x:Name="Badges" Orientation="Horizontal" HorizontalAlignment="Right"
-                                        VerticalAlignment="Top" Margin="0,1,2,0">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsMouseOver, ElementName=ItemRoot}" Value="True">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <Button Style="{StaticResource BadgeButtonStyle}" Click="OnPinBadgeClick"
-                                        Visibility="{Binding PinBadgeVisibility}"
-                                        ToolTip="Закріпити на цій стороні" AutomationProperties.Name="Закріпити на панелі">
-                                    <TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="9"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                </Button>
-                                <Button Style="{StaticResource BadgeButtonStyle}" Click="OnCloseBadgeClick"
-                                        Visibility="{Binding CloseBadgeVisibility}"
-                                        ToolTip="{Binding CloseBadgeToolTip}" AutomationProperties.Name="Закрити вікно">
-                                    <TextBlock Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="9"
-                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                <TextBlock Grid.Column="0" Text="Тут поки порожньо — перетягніть програму чи ярлик на панель, або правий клік → «Налаштування…»"
+                           FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0"
+                           IsHitTestVisible="False" Visibility="{Binding EmptyVisibility}" />
 
-        <TextBlock Grid.Column="0" Text="Тут поки порожньо — перетягніть програму чи ярлик на панель, або правий клік → «Налаштування…»"
-                   FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
-                   VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0"
-                   IsHitTestVisible="False" Visibility="{Binding EmptyVisibility}" />
+                <Border x:Name="WidgetHost" Grid.Column="1">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Background" Value="{DynamicResource WidgetBackgroundBrush}" />
+                            <Setter Property="CornerRadius" Value="8" />
+                            <Setter Property="Margin" Value="6" />
+                            <Setter Property="Padding" Value="4,0" />
+                            <Setter Property="Visibility" Value="{Binding WidgetsVisibility}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding VisualStyle}"
+                                             Value="{x:Static settings:PanelVisualStyle.Capsule}">
+                                    <Setter Property="Background" Value="Transparent" />
+                                    <Setter Property="Margin" Value="0" />
+                                    <Setter Property="Padding" Value="6,0,8,0" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <ItemsControl ItemsSource="{Binding Widgets}" VerticalAlignment="Center" Focusable="False">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </Border>
 
-        <Border Grid.Column="1" Background="{DynamicResource WidgetBackgroundBrush}" CornerRadius="8"
-                Margin="6,6,6,6" Padding="4,0" Visibility="{Binding WidgetsVisibility}">
-            <ItemsControl ItemsSource="{Binding Widgets}" VerticalAlignment="Center" Focusable="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
-        </Border>
-
-        <Border x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed"
-                Background="{DynamicResource AccentBrush}" CornerRadius="8" Margin="4" IsHitTestVisible="False">
-            <TextBlock Text="{Binding DropHintText}" Foreground="{DynamicResource AccentTextBrush}"
-                       FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                       TextTrimming="CharacterEllipsis" Margin="12,0" />
+                <Border x:Name="DropOverlay" Grid.ColumnSpan="2" Visibility="Collapsed"
+                        Background="{DynamicResource AccentBrush}" CornerRadius="21" IsHitTestVisible="False">
+                    <TextBlock Text="{Binding DropHintText}" Foreground="{DynamicResource AccentTextBrush}"
+                               FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" Margin="12,0" />
+                </Border>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>

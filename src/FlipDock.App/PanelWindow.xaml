@@ -4,16 +4,16 @@
         xmlns:views="clr-namespace:FlipDock.App.Views"
         Title="FlipDock" Icon="Assets/FlipDock.ico"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        AllowsTransparency="True" Background="#01000000"
         ShowActivated="False" WindowStartupLocation="Manual" Height="52" Width="800" Left="0" Top="0"
-        Background="{DynamicResource PanelBackgroundBrush}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
         UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display"
         PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
         PreviewMouseRightButtonUp="OnPreviewMouseRightButtonUp"
         Closing="OnClosing">
-    <Grid Background="{DynamicResource PanelBackgroundBrush}">
-        <Border x:Name="FlipHost" Background="{DynamicResource PanelBackgroundBrush}"
-                RenderTransformOrigin="0.5,0.5" ClipToBounds="True">
+    <Grid Background="#01000000">
+        <Border x:Name="FlipHost" Background="Transparent"
+                RenderTransformOrigin="0.5,0.5" ClipToBounds="False">
             <Border.RenderTransform>
                 <ScaleTransform x:Name="FlipScale" ScaleY="1" />
             </Border.RenderTransform>
@@ -25,7 +25,7 @@
                         </DataTemplate>
                     </ContentControl.ContentTemplate>
                 </ContentControl>
-                <Border x:Name="FlipShade" Background="Black" Opacity="0" IsHitTestVisible="False" />
+                <Border x:Name="FlipShade" Background="Transparent" Opacity="0" IsHitTestVisible="False" />
             </Grid>
         </Border>
 
@@ -36,7 +36,5 @@
                        TextTrimming="CharacterEllipsis" MaxWidth="560" />
         </Border>
 
-        <Border Height="1" VerticalAlignment="Bottom" Background="{DynamicResource PanelBorderBrush}"
-                IsHitTestVisible="False" />
     </Grid>
 </Window>

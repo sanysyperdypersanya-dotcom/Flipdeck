@@ -13,6 +13,15 @@ public enum ThemeMode
     Light,
 }
 
+public enum PanelVisualStyle
+{
+    /// <summary>One compact rounded capsule with app icons and widgets together.</summary>
+    Capsule,
+
+    /// <summary>Each app icon sits on its own rounded tile; widgets keep their separate block.</summary>
+    IconTiles,
+}
+
 public sealed class PanelSettings
 {
     public const int MinHeight = 36;
@@ -20,6 +29,12 @@ public sealed class PanelSettings
 
     /// <summary>Bar height in DIPs.</summary>
     public int Height { get; set; } = 52;
+
+    /// <summary>Visual style of the upper panel.</summary>
+    public PanelVisualStyle TopVisualStyle { get; set; } = PanelVisualStyle.Capsule;
+
+    /// <summary>Visual style of the lower dock.</summary>
+    public PanelVisualStyle BottomVisualStyle { get; set; } = PanelVisualStyle.Capsule;
 
     public bool HideInFullscreen { get; set; } = true;
 
@@ -127,6 +142,15 @@ public static class SettingsNormalizer
         value.ActiveFace = value.ActiveFace == 1 ? 1 : 0;
         value.Panel ??= new PanelSettings();
         value.Panel.Height = Math.Clamp(value.Panel.Height, PanelSettings.MinHeight, PanelSettings.MaxHeight);
+        if (!Enum.IsDefined(value.Panel.TopVisualStyle))
+        {
+            value.Panel.TopVisualStyle = PanelVisualStyle.Capsule;
+        }
+
+        if (!Enum.IsDefined(value.Panel.BottomVisualStyle))
+        {
+            value.Panel.BottomVisualStyle = PanelVisualStyle.Capsule;
+        }
 
         value.Faces ??= [];
         while (value.Faces.Count < 2)

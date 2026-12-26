@@ -10,6 +10,8 @@
     <SolidColorBrush x:Key="FlyoutBackgroundBrush" Color="#FAFFFFFF" />
     <SolidColorBrush x:Key="FlyoutBorderBrush" Color="#22000000" />
     <SolidColorBrush x:Key="WidgetBackgroundBrush" Color="#0D000000" />
+    <SolidColorBrush x:Key="TileBackgroundBrush" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="TileBorderBrush" Color="#FFD4DCE8" />
     <SolidColorBrush x:Key="ErrorBackgroundBrush" Color="#FFFDE7E9" />
     <SolidColorBrush x:Key="ErrorTextBrush" Color="#FF9B1C24" />
     <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFFFF" />

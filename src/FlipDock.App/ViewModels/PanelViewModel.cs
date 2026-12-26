@@ -76,6 +76,10 @@ public sealed class PanelViewModel : ObservableObject
     public FaceViewModel? ActiveFaceViewModel =>
         _faces.Length == 0 ? null : _faces[Math.Clamp(_activeFace, 0, _faces.Length - 1)];
 
+    /// <summary>Visual style selected for this bar’s edge (top or bottom).</summary>
+    public PanelVisualStyle VisualStyle =>
+        _side == DockEdge.Top ? _settings.Panel.TopVisualStyle : _settings.Panel.BottomVisualStyle;
+
     public event Action<string>? ErrorOccurred;
 
     public event Action<BarItemViewModel, FrameworkElement?>? WindowListRequested;
@@ -93,6 +97,7 @@ public sealed class PanelViewModel : ObservableObject
         }
 
         _settings = settings;
+        OnPropertyChanged(nameof(VisualStyle));
         var faces = new FaceViewModel[2];
         for (var i = 0; i < faces.Length; i++)
         {
@@ -452,6 +457,8 @@ public sealed class FaceViewModel : ObservableObject
     }
 
     public FaceConfig Config { get; }
+
+    public PanelVisualStyle VisualStyle => _owner.VisualStyle;
 
     public ObservableCollection<BarItemViewModel> Items { get; } = [];
 

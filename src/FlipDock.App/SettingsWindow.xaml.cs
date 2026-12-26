@@ -51,6 +51,8 @@ public partial class SettingsWindow : Window
         ReplaceTaskbarCheck.IsChecked = _draft.Panel.ReplaceTaskbar;
         AutoHideTopCheck.IsChecked = _draft.Panel.AutoHideTop;
         SeparateRunningCheck.IsChecked = _draft.Panel.SeparateRunning;
+        TopStyleCombo.SelectedIndex = _draft.Panel.TopVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
+        BottomStyleCombo.SelectedIndex = _draft.Panel.BottomVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
         HotkeyBox.Text = _draft.Hotkey;
         ThemeCombo.SelectedIndex = (int)_draft.Theme;
         AutostartCheck.IsChecked = SafeGetAutostart();
@@ -470,6 +472,12 @@ public partial class SettingsWindow : Window
         _draft.Panel.ReplaceTaskbar = ReplaceTaskbarCheck.IsChecked == true;
         _draft.Panel.AutoHideTop = AutoHideTopCheck.IsChecked == true;
         _draft.Panel.SeparateRunning = SeparateRunningCheck.IsChecked == true;
+        _draft.Panel.TopVisualStyle = TopStyleCombo.SelectedIndex == 1
+            ? PanelVisualStyle.IconTiles
+            : PanelVisualStyle.Capsule;
+        _draft.Panel.BottomVisualStyle = BottomStyleCombo.SelectedIndex == 1
+            ? PanelVisualStyle.IconTiles
+            : PanelVisualStyle.Capsule;
         _draft.Theme = (ThemeMode)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);
         _draft.Hotkey = HotkeyBox.Text.Trim();
         for (var i = 0; i < 2; i++)
