@@ -142,24 +142,6 @@ public partial class FaceView : UserControl
         }
     }
 
-    private void OnPinBadgeClick(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (sender is Button { DataContext: BarItemViewModel item } && DataContext is FaceViewModel face)
-        {
-            face.PinToCurrentFace(item);
-        }
-    }
-
-    private void OnCloseBadgeClick(object sender, RoutedEventArgs e)
-    {
-        e.Handled = true;
-        if (sender is Button { DataContext: BarItemViewModel item } && DataContext is FaceViewModel face)
-        {
-            face.CloseItem(item);
-        }
-    }
-
     private void OnDragOver(object sender, DragEventArgs e)
     {
         if (e.Data.GetDataPresent(PinnedDragFormat))
