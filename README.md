@@ -46,6 +46,7 @@ Enable it in **Settings → Panel → "Auto-hide top panel"**, from the tray, or
 - When the cursor leaves the panel (below its height), it retracts after about 0.45 s. While a FlipDock context menu, calendar, or another popup is open, the panel does not hide.
 - `Ctrl+Alt+F` or tray → "Show/Flip" reveals the hidden panel and keeps it visible until the cursor visits it; subsequent presses flip faces. Dragging files onto the top edge also reveals the panel for pinning.
 - Full-screen apps hide the panel as before. In auto-hide mode the panel **never appears on top-edge hover** while a full-screen app is active, even if "Hide panel when an app is full screen" is disabled. The same applies to a regular window (for example, a browser) maximized with the maximize button. After restoring or closing that window, the panel works normally again.
+- While the desktop itself is in the foreground (no application window is active, e.g. right after a full-screen app is closed), the auto-hide panel appears automatically and stays visible. It retracts again as soon as you switch to an application window; an explicit "Hide panel" from the tray/context menu is still respected.
 
 | Action | How |
 |---|---|
@@ -90,15 +91,15 @@ Project structure:
 
 - `src\FlipDock.Core` — settings models and normalization (including interface language), settings store, localization, hotkeys, launch command builder, window grouping and face button composition, widget types, calendar grid;
 - `src\FlipDock.App` — WPF top panel window (AppBar, flip animation, context menus), `FaceView`, widgets (clock + calendar, system sensors, PC fans), services (app catalog, icons, window tracker, window activation, fullscreen detection, hotkey, tray, themes, autostart, `HardwareMonitorService` based on LibreHardwareMonitor, `FpsProvider` — RTSS or display refresh rate), localization markup extension, settings window;
-- `tests\FlipDock.Tests` — xUnit tests: 61 tests (settings, localization Ukrainian/English, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, process termination).
+- `tests\FlipDock.Tests` — xUnit tests: 73 tests (settings, localization Ukrainian/English, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, desktop auto-hide reveal, process termination).
 
 ## Manually verified
 
 - The panel docks at the top (work area reduced by 52 px); maximized windows do not go underneath it; the native taskbar at the bottom works.
 - Flipping with the `Ctrl+Alt+F` hotkey and by double-clicking the background; the active face is saved in `settings.json`.
 - Running windows appear as buttons: click minimizes the active window, clicking again restores and activates it; right-click opens Pin / Close / Terminate actions.
-- Full-screen and maximized windows suppress the auto-hide top panel until the window is restored or closed.
-- Auto-hide reveals the panel on top-edge hover and retracts it after about 0.45 s when the cursor leaves.
+- Full-screen and maximized windows suppress the auto-hide top panel until the window is restored or closed; back on the desktop the auto-hide panel reveals itself automatically and stays visible.
+- Auto-hide reveals the panel on top-edge hover and retracts it after about 0.45 s when the cursor leaves (while an application window is active).
 - Dragging pinned tiles reorders them and saves the new order immediately; 50 pinned apps stay within the screen and scroll horizontally.
 - Compact Capsule and Individual tiles styles verified in dark and light themes; settings window text is white.
 - Dragging files onto the panel pins them; the "Terminate app" action fully closes classic apps (tested with Notepad and Synology Note Station).

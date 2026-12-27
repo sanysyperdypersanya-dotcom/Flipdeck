@@ -449,7 +449,23 @@ public partial class App : Application
     /// </summary>
     private void UpdateTopAutoHide()
     {
-        if (_exiting || _panel is null || !_settings.Panel.AutoHideTop || _userHidden)
+        if (_exiting || _panel is null)
+        {
+            return;
+        }
+
+        if (PanelWindow.ShouldRevealAutoHideForDesktop(
+                FullscreenDetector.IsDesktop(Native.GetForegroundWindow()),
+                _settings.Panel.AutoHideTop,
+                _userHidden))
+        {
+            // Back on the desktop (for example after closing a full-screen app): show the bar and keep it visible.
+            _autoHideHideAt = 0;
+            _panel.SetPeekVisible(true);
+            return;
+        }
+
+        if (!_settings.Panel.AutoHideTop || _userHidden)
         {
             return;
         }

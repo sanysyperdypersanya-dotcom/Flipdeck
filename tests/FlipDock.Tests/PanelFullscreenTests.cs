@@ -1,9 +1,45 @@
 using FlipDock.App;
+using FlipDock.App.Services;
 
 namespace FlipDock.Tests;
 
 public sealed class PanelFullscreenTests
 {
+    [Theory]
+    [InlineData("Progman", true)]
+    [InlineData("WorkerW", true)]
+    [InlineData("progman", true)]
+    [InlineData("Shell_TrayWnd", false)]
+    [InlineData("Chrome_WidgetWin_1", false)]
+    [InlineData("MultitaskingViewFrame", false)]
+    [InlineData(null, false)]
+    public void Desktop_shell_classes_are_recognized(string? className, bool expected)
+    {
+        Assert.Equal(expected, FullscreenDetector.IsDesktopShellClass(className));
+    }
+
+    [Fact]
+    public void No_foreground_window_counts_as_desktop()
+    {
+        Assert.True(FullscreenDetector.IsDesktop(IntPtr.Zero));
+    }
+
+    [Theory]
+    [InlineData(true, true, false, true)]  // desktop, auto-hide, not hidden by user
+    [InlineData(true, true, true, false)]  // user explicitly hid the panel
+    [InlineData(true, false, false, false)] // pinned mode does not need a desktop reveal
+    [InlineData(false, true, false, false)] // normal app window keeps auto-hide retracted
+    public void Auto_hide_reveals_panel_on_desktop(
+        bool isDesktop,
+        bool autoHideMode,
+        bool userHidden,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            PanelWindow.ShouldRevealAutoHideForDesktop(isDesktop, autoHideMode, userHidden));
+    }
+
     [Theory]
     [InlineData(true, false, true, false, true)]   // borderless fullscreen, pinned bar, hide setting on
     [InlineData(true, false, true, true, true)]    // borderless fullscreen, auto-hide

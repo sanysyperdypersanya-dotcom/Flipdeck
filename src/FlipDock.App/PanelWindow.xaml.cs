@@ -216,6 +216,16 @@ public partial class PanelWindow : Window
             ? isFullscreen || isMaximized
             : isFullscreen && hideInFullscreen;
 
+    /// <summary>
+    /// In auto-hide mode the panel automatically reappears and stays visible while the desktop is in
+    /// the foreground (for example after a full-screen app is closed), unless the user hid it explicitly.
+    /// </summary>
+    public static bool ShouldRevealAutoHideForDesktop(
+        bool isDesktopForeground,
+        bool autoHideMode,
+        bool userHidden) =>
+        autoHideMode && isDesktopForeground && !userHidden;
+
     /// <summary>Re-evaluates full-screen state and shows or hides the bar accordingly.</summary>
     public void RefreshFullscreenState()
     {

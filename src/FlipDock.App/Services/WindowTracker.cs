@@ -310,6 +310,20 @@ public static class FullscreenDetector
         "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "MultitaskingViewFrame",
     };
 
+    private static readonly HashSet<string> DesktopShellClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Progman", "WorkerW",
+    };
+
+    /// <summary>True for the shell windows that host the desktop when no application window is active.</summary>
+    public static bool IsDesktopShellClass(string? className) =>
+        !string.IsNullOrEmpty(className) && DesktopShellClasses.Contains(className);
+
+    /// <summary>True when the foreground window is the desktop itself (or there is no foreground window).</summary>
+    public static bool IsDesktop(IntPtr foreground) =>
+        foreground == IntPtr.Zero
+        || (Native.IsWindow(foreground) && IsDesktopShellClass(Native.GetClassName(foreground)));
+
     public static bool IsFullscreen(IntPtr foreground, IntPtr ownHwnd)
     {
         if (foreground == IntPtr.Zero || foreground == ownHwnd || !Native.IsWindow(foreground))
