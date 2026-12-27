@@ -65,7 +65,7 @@ public sealed class Loc : INotifyPropertyChanged
         ["Анімація запуску програм (як на macOS)"] = "App launch animation (like macOS)",
         ["Капсула (іконки й віджети разом)"] = "Capsule (apps and widgets together)",
         ["Окремі плитки"] = "Individual tiles",
-        ["Ховати панель, коли відкрито застосунок на весь екран"] = "Hide panel when an app is full screen",
+        ["Ховати панель, коли застосунок відкрито на весь екран або вікно розгорнуто"] = "Hide panel when an app is full screen or a window is maximized",
         ["Автоприховування верхньої панелі: панель ховається й не займає місця на екрані, а з’являється, коли навести курсор на верхній край екрана (як автоприховування панелі завдань Windows). На робочому столі панель показується автоматично. Коли відкрито застосунок на весь екран або вікно розгорнуто на весь екран кнопкою розгортання, панель не з’являється навіть з автоприховуванням; після закриття такого вікна вона знову показується на робочому столі."] =
             "Top-panel auto-hide: the panel hides and does not reserve screen space, and appears when the cursor reaches the top edge of the screen (like the native Windows taskbar auto-hide). On the desktop the panel appears automatically. While an app is full screen or a window is maximized with the maximize button, the panel never appears even with auto-hide; after such a window is closed, the panel comes back on the desktop.",
         ["Гаряча клавіша для перегортання"] = "Hotkey to flip",

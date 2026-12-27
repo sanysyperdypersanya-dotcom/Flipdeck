@@ -71,7 +71,7 @@
                                   Content="{loc:Tr 'Анімація запуску програм (як на macOS)'}" Margin="0,0,0,12" />
 
                         <CheckBox x:Name="HideFullscreenCheck" Foreground="{DynamicResource TextBrush}"
-                                  Content="{loc:Tr 'Ховати панель, коли відкрито застосунок на весь екран'}" Margin="0,0,0,12" />
+                                  Content="{loc:Tr 'Ховати панель, коли застосунок відкрито на весь екран або вікно розгорнуто'}" Margin="0,0,0,12" />
 
                         <CheckBox x:Name="AutoHideTopCheck" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,20">
                             <TextBlock TextWrapping="Wrap" MaxWidth="580"

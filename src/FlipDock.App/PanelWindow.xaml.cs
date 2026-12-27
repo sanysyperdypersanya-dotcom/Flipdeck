@@ -202,10 +202,9 @@ public partial class PanelWindow : Window
     }
 
     /// <summary>
-    /// True when the bar must stay hidden over a full-screen or (in auto-hide mode) maximized
-    /// foreground window. Auto-hide mode always suppresses the bar in full screen and over a
-    /// maximized window (even if the normal "hide in fullscreen" setting is off), because an
-    /// edge-hover overlay must not cover a browser/video/game window filling the screen.
+    /// True when the bar must stay hidden over a full-screen or maximized foreground window. In
+    /// auto-hide mode a maximized window always suppresses the bar; in pinned mode both cases follow
+    /// the "hide in full screen" setting so a floating bar never covers a maximized app's title bar.
     /// </summary>
     public static bool ShouldSuppressForForeground(
         bool isFullscreen,
@@ -214,7 +213,7 @@ public partial class PanelWindow : Window
         bool autoHideMode) =>
         autoHideMode
             ? isFullscreen || isMaximized
-            : isFullscreen && hideInFullscreen;
+            : (isFullscreen || isMaximized) && hideInFullscreen;
 
     /// <summary>
     /// In auto-hide mode the panel automatically reappears and stays visible while the desktop is in

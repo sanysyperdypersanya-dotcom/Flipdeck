@@ -46,7 +46,8 @@ public sealed class PanelFullscreenTests
     [InlineData(true, false, false, true, true)]   // borderless fullscreen, auto-hide even with setting off
     [InlineData(false, true, false, true, true)]   // maximized window, auto-hide
     [InlineData(false, true, true, true, true)]    // maximized window, auto-hide
-    [InlineData(false, true, true, false, false)]  // maximized framed window in pinned mode is not fullscreen
+    [InlineData(false, true, true, false, true)]   // maximized window (e.g. Word), pinned mode, hide setting on
+    [InlineData(false, true, false, false, false)] // maximized window, pinned mode, hide setting off
     [InlineData(true, false, false, false, false)] // fullscreen but hide setting off in pinned mode
     [InlineData(false, false, false, true, false)] // normal window, auto-hide works
     [InlineData(false, false, false, false, false)] // normal window, pinned bar visible

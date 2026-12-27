@@ -53,7 +53,7 @@ Enable it in **Settings → Panel → "Auto-hide top panel"**, from the tray, or
 | Open the monthly calendar | Click the clock |
 | Show a hidden panel | `Ctrl+Alt+F` or tray → "Show panel" |
 
-The panel does not steal focus from the active app (like the native taskbar). When a full-screen app is open, FlipDock releases reserved space and hides; after leaving full-screen mode it returns. If `explorer.exe` restarts, the AppBar registration is restored automatically. If Windows refuses AppBar registration, the panel works as a regular topmost window and shows a warning.
+The panel does not steal focus from the active app (like the native taskbar). When a full-screen app is open or a window is maximized, FlipDock releases reserved space and hides (with the hide setting on); after the window is restored, minimized, or closed the panel returns. If `explorer.exe` restarts, the AppBar registration is restored automatically. If Windows refuses AppBar registration, the panel works as a regular topmost window and shows a warning.
 
 ## Widgets: System and PC Fans
 
@@ -67,7 +67,7 @@ The panel does not steal focus from the active app (like the native taskbar). Wh
 
 ## Settings (tray → "Settings…" or relaunching FlipDock)
 
-- **Additional panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), icon drag animation, macOS-style app launch animation (both can be turned off), hide in full screen, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
+- **Additional panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), icon drag animation, macOS-style app launch animation (both can be turned off), hide in full screen or when a window is maximized, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
 - **Faces & apps** — face title; pinned apps (add from the Start Menu/Store catalog, "Browse…" for `.exe`/`.lnk`, remove, reorder); widgets (**clock & calendar**, **system**: CPU/GPU, temperatures, FPS, ping; **PC fans**: RPM) — add, remove, reorder. Changes apply with "Save"; "Close" without saving discards them.
 - **General** — **interface language: Українська / English** (applies to the whole UI: settings, panel menus, tray, widget labels and tooltips), autostart (`HKCU\...\Run`), settings and log file paths.
 
@@ -91,14 +91,14 @@ Project structure:
 
 - `src\FlipDock.Core` — settings models and normalization (including interface language), settings store, localization, hotkeys, launch command builder, window grouping and face button composition, widget types, calendar grid;
 - `src\FlipDock.App` — WPF top panel window (AppBar, flip animation, context menus), `FaceView`, widgets (clock + calendar, system sensors, PC fans), services (app catalog, icons, window tracker, window activation, fullscreen detection, hotkey, tray, themes, autostart, `HardwareMonitorService` based on LibreHardwareMonitor, `FpsProvider` — RTSS or display refresh rate), localization markup extension, settings window;
-- `tests\FlipDock.Tests` — xUnit tests: 73 tests (settings, localization Ukrainian/English, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, desktop auto-hide reveal, process termination).
+- `tests\FlipDock.Tests` — xUnit tests: 74 tests (settings, localization Ukrainian/English, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen/maximized suppression, desktop auto-hide reveal, process termination).
 
 ## Manually verified
 
 - The panel docks at the top (work area reduced by 52 px); maximized windows do not go underneath it; the native taskbar at the bottom works.
 - Flipping with the `Ctrl+Alt+F` hotkey and by double-clicking the background; the active face is saved in `settings.json`.
 - Running windows appear as buttons: click minimizes the active window, clicking again restores and activates it; right-click opens Pin / Close / Terminate actions.
-- Full-screen and maximized windows suppress the auto-hide top panel until the window is restored or closed; back on the desktop the auto-hide panel reveals itself automatically and stays visible.
+- Full-screen and maximized windows suppress the top panel (with "Hide panel when an app is full screen or a window is maximized" on) until the window is restored, minimized, or closed; back on the desktop the auto-hide panel reveals itself automatically and stays visible.
 - Auto-hide reveals the panel on top-edge hover and retracts it after about 0.45 s when the cursor leaves (while an application window is active).
 - Dragging pinned tiles reorders them and saves the new order immediately; 50 pinned apps stay within the screen and scroll horizontally.
 - Compact Capsule and Individual tiles styles verified in dark and light themes; settings window text is white.
