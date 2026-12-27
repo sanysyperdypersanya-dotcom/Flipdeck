@@ -66,7 +66,7 @@ The panel does not steal focus from the active app (like the native taskbar). Wh
 
 ## Settings (tray → "Settings…" or relaunching FlipDock)
 
-- **Additional panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), hide in full screen, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
+- **Additional panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), icon drag animation, macOS-style app launch animation (both can be turned off), hide in full screen, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
 - **Faces & apps** — face title; pinned apps (add from the Start Menu/Store catalog, "Browse…" for `.exe`/`.lnk`, remove, reorder); widgets (**clock & calendar**, **system**: CPU/GPU, temperatures, FPS, ping; **PC fans**: RPM) — add, remove, reorder. Changes apply with "Save"; "Close" without saving discards them.
 - **General** — **interface language: Українська / English** (applies to the whole UI: settings, panel menus, tray, widget labels and tooltips), autostart (`HKCU\...\Run`), settings and log file paths.
 
@@ -103,3 +103,4 @@ Project structure:
 - Compact Capsule and Individual tiles styles verified in dark and light themes; settings window text is white.
 - Dragging files onto the panel pins them; the "Terminate app" action fully closes classic apps (tested with Notepad and Synology Note Station).
 - English interface verified live: settings window has no Ukrainian UI strings, "Additional panel" tab appears, top-panel context menu is English, and widget counters show `CPU` / `GPU`; Ukrainian remains the default.
+- Animations: dragging a pinned icon reorders it with a smooth slide; clicking an app bounces its icon like macOS. Both can be disabled in Settings → Additional panel.

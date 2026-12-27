@@ -1,6 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using FlipDock.App.ViewModels;
 using FlipDock.Core.Settings;
 
@@ -83,8 +85,34 @@ public partial class FaceView : UserControl
             return;
         }
 
+        AnimateLaunchBounce(button, face);
+
         var shift = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
         face.Activate(item, button, shift);
+    }
+
+    private static void AnimateLaunchBounce(Button button, FaceViewModel face)
+    {
+        if (!face.AnimateLaunch)
+        {
+            return;
+        }
+
+        var scale = new ScaleTransform(1, 1);
+        button.RenderTransformOrigin = new Point(0.5, 0.5);
+        button.RenderTransform = scale;
+
+        var animation = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(430) };
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromPercent(0)));
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(1.22, KeyTime.FromPercent(0.4))
+        {
+            EasingFunction = new BackEase { EasingMode = EasingMode.EaseOut },
+        });
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(0.93, KeyTime.FromPercent(0.7)));
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(1, KeyTime.FromPercent(1)));
+
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, animation);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, animation);
     }
 
     private void OnItemPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

@@ -81,6 +81,10 @@ public sealed class PanelViewModel : ObservableObject
     public PanelVisualStyle VisualStyle =>
         _side == DockEdge.Top ? _settings.Panel.TopVisualStyle : _settings.Panel.BottomVisualStyle;
 
+    public bool AnimateReorder => _settings.Panel.AnimateReorder;
+
+    public bool AnimateLaunch => _settings.Panel.AnimateLaunch;
+
     public event Action<string>? ErrorOccurred;
 
     public event Action<BarItemViewModel, FrameworkElement?>? WindowListRequested;
@@ -278,14 +282,24 @@ public sealed class PanelViewModel : ObservableObject
             return;
         }
 
-        var face = _settings.Faces[Math.Clamp(_activeFace, 0, 1)];
+        var faceIndex = Math.Clamp(_activeFace, 0, 1);
+        var face = _settings.Faces[faceIndex];
+        var faceVm = _faces[faceIndex];
         if (!FaceEditing.MovePinned(face, pinned.Id, targetIndex))
         {
             return;
         }
 
+        // Reorder the visible items in place so the panel animates the move (no rebuild).
+        var pinnedCount = face.PinnedApps.Count;
+        var from = faceVm.Items.IndexOf(item);
+        var to = Math.Clamp(targetIndex, 0, pinnedCount - 1);
+        if (from >= 0 && from != to && to < pinnedCount)
+        {
+            faceVm.Items.Move(from, to);
+        }
+
         SaveQuietly();
-        RebuildItems();
         PinnedAppsChanged?.Invoke();
     }
 
@@ -505,6 +519,10 @@ public sealed class FaceViewModel : ObservableObject
     public FaceConfig Config { get; }
 
     public PanelVisualStyle VisualStyle => _owner.VisualStyle;
+
+    public bool AnimateReorder => _owner.AnimateReorder;
+
+    public bool AnimateLaunch => _owner.AnimateLaunch;
 
     public ObservableCollection<BarItemViewModel> Items { get; } = [];
 

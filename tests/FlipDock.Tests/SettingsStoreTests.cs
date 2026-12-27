@@ -49,6 +49,8 @@ public sealed class SettingsStoreTests
         Assert.DoesNotContain(result.Settings.Faces[1].Widgets, w => w.Type == WidgetTypes.Fans);
         Assert.Equal(PanelVisualStyle.Capsule, result.Settings.Panel.TopVisualStyle);
         Assert.Equal(PanelVisualStyle.Capsule, result.Settings.Panel.BottomVisualStyle);
+        Assert.True(result.Settings.Panel.AnimateReorder);
+        Assert.True(result.Settings.Panel.AnimateLaunch);
     }
 
     [Fact]
@@ -130,6 +132,8 @@ public sealed class SettingsStoreTests
                 ReplaceTaskbar = true,
                 AutoHideTop = true,
                 SeparateRunning = true,
+                AnimateReorder = false,
+                AnimateLaunch = false,
             },
         };
         settings.Faces[0].Title = "Робота";
@@ -154,6 +158,8 @@ public sealed class SettingsStoreTests
         Assert.True(loaded.Settings.Panel.ReplaceTaskbar);
         Assert.True(loaded.Settings.Panel.AutoHideTop);
         Assert.True(loaded.Settings.Panel.SeparateRunning);
+        Assert.False(loaded.Settings.Panel.AnimateReorder);
+        Assert.False(loaded.Settings.Panel.AnimateLaunch);
         Assert.False(loaded.Settings.Panel.NativeTaskbarForcedAutoHide);
         Assert.Equal("Робота", loaded.Settings.Faces[0].Title);
         var app = Assert.Single(loaded.Settings.Faces[0].PinnedApps);

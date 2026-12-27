@@ -40,8 +40,14 @@ public sealed class PanelSettings
     /// <summary>Visual style of the upper panel.</summary>
     public PanelVisualStyle TopVisualStyle { get; set; } = PanelVisualStyle.Capsule;
 
-    /// <summary>Visual style of the lower dock.</summary>
+    /// <summary>Visual style of the lower dock (kept for settings compatibility; the bottom dock is removed).</summary>
     public PanelVisualStyle BottomVisualStyle { get; set; } = PanelVisualStyle.Capsule;
+
+    /// <summary>Animate icon reordering on the panel.</summary>
+    public bool AnimateReorder { get; set; } = true;
+
+    /// <summary>Animate app launch with a macOS-style icon bounce.</summary>
+    public bool AnimateLaunch { get; set; } = true;
 
     public bool HideInFullscreen { get; set; } = true;
 

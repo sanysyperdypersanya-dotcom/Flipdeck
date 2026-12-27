@@ -61,6 +61,8 @@ public sealed class Loc : INotifyPropertyChanged
         ["Висота панелі"] = "Panel height",
         ["{0} пікс."] = "{0} px",
         ["Стиль верхньої панелі"] = "Top panel style",
+        ["Анімація перетягування іконок"] = "Icon drag animation",
+        ["Анімація запуску програм (як на macOS)"] = "App launch animation (like macOS)",
         ["Капсула (іконки й віджети разом)"] = "Capsule (apps and widgets together)",
         ["Окремі плитки"] = "Individual tiles",
         ["Ховати панель, коли відкрито застосунок на весь екран"] = "Hide panel when an app is full screen",

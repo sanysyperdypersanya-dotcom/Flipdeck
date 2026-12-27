@@ -51,6 +51,8 @@ public partial class SettingsWindow : Window
         HideFullscreenCheck.IsChecked = _draft.Panel.HideInFullscreen;
         AutoHideTopCheck.IsChecked = _draft.Panel.AutoHideTop;
         TopStyleCombo.SelectedIndex = _draft.Panel.TopVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
+        AnimateReorderCheck.IsChecked = _draft.Panel.AnimateReorder;
+        AnimateLaunchCheck.IsChecked = _draft.Panel.AnimateLaunch;
         HotkeyBox.Text = _draft.Hotkey;
         ThemeCombo.SelectedIndex = (int)_draft.Theme;
         LanguageCombo.SelectedIndex = _draft.Language == AppLanguage.English ? 1 : 0;
@@ -472,6 +474,8 @@ public partial class SettingsWindow : Window
         _draft.Panel.TopVisualStyle = TopStyleCombo.SelectedIndex == 1
             ? PanelVisualStyle.IconTiles
             : PanelVisualStyle.Capsule;
+        _draft.Panel.AnimateReorder = AnimateReorderCheck.IsChecked == true;
+        _draft.Panel.AnimateLaunch = AnimateLaunchCheck.IsChecked == true;
         _draft.Theme = (ThemeMode)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);
         _draft.Language = LanguageCombo.SelectedIndex == 1 ? AppLanguage.English : AppLanguage.Ukrainian;
         _draft.Hotkey = HotkeyBox.Text.Trim();

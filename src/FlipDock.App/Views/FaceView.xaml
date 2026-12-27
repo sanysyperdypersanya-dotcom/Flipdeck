@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:FlipDock.App.Localization"
              xmlns:settings="clr-namespace:FlipDock.Core.Settings;assembly=FlipDock.Core"
+             xmlns:views="clr-namespace:FlipDock.App.Views"
              Focusable="False"
              FontFamily="Segoe UI Variable Text, Segoe UI">
     <UserControl.Resources>
@@ -92,7 +93,7 @@
                                   Focusable="False">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
+                                <views:AnimatedStackPanel Animate="{Binding AnimateReorder}" Duration="220" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
