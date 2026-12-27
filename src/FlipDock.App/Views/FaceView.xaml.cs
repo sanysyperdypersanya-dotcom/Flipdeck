@@ -149,10 +149,18 @@ public partial class FaceView : UserControl
         _dragItem = null;
         _suppressClick = true;
         HideReorderMarker();
-        DragDrop.DoDragDrop(
-            (DependencyObject)sender,
-            new DataObject(PinnedDragFormat, pinned.Id),
-            DragDropEffects.Move);
+        ShowDragGhost(item, position);
+        try
+        {
+            DragDrop.DoDragDrop(
+                (DependencyObject)sender,
+                new DataObject(PinnedDragFormat, pinned.Id),
+                DragDropEffects.Move);
+        }
+        finally
+        {
+            HideDragGhost();
+        }
     }
 
     /// <summary>Middle click closes the window(s) of a running app without activating it.</summary>
@@ -175,6 +183,7 @@ public partial class FaceView : UserControl
         if (e.Data.GetDataPresent(PinnedDragFormat))
         {
             e.Effects = DragDropEffects.Move;
+            UpdateDragGhost(e.GetPosition(FaceRoot));
             UpdateReorderMarker(e.GetPosition(FaceRoot));
             DropOverlay.Visibility = Visibility.Collapsed;
         }
@@ -197,12 +206,14 @@ public partial class FaceView : UserControl
     {
         DropOverlay.Visibility = Visibility.Collapsed;
         HideReorderMarker();
+        HideDragGhost();
     }
 
     private void OnDrop(object sender, DragEventArgs e)
     {
         DropOverlay.Visibility = Visibility.Collapsed;
         HideReorderMarker();
+        HideDragGhost();
         e.Handled = true;
 
         if (e.Data.GetData(PinnedDragFormat) is string pinnedId
@@ -246,6 +257,37 @@ public partial class FaceView : UserControl
     private void HideReorderMarker()
     {
         ReorderMarker.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowDragGhost(BarItemViewModel item, Point point)
+    {
+        DragGhostText.Text = item.Initial;
+        DragGhostText.Visibility = item.Icon is null ? Visibility.Visible : Visibility.Collapsed;
+        DragGhostIcon.Source = item.Icon;
+        DragGhostIcon.Visibility = item.Icon is null ? Visibility.Collapsed : Visibility.Visible;
+        PositionDragGhost(point);
+        DragGhost.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateDragGhost(Point point)
+    {
+        if (DragGhost.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        PositionDragGhost(point);
+    }
+
+    private void PositionDragGhost(Point point)
+    {
+        Canvas.SetLeft(DragGhost, point.X - DragGhost.Width / 2);
+        Canvas.SetTop(DragGhost, point.Y - DragGhost.Height / 2);
+    }
+
+    private void HideDragGhost()
+    {
+        DragGhost.Visibility = Visibility.Collapsed;
     }
 
     private bool TryGetDropTarget(Point point, out int targetIndex, out double markerX, out double markerY)

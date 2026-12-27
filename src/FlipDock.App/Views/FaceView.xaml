@@ -182,9 +182,21 @@
         </Border>
 
         <Canvas x:Name="ReorderLayer" Panel.ZIndex="10" IsHitTestVisible="False"
-                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ClipToBounds="True">
+                HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ClipToBounds="False">
             <Border x:Name="ReorderMarker" Width="3" Height="26" Background="{DynamicResource AccentBrush}"
                     CornerRadius="1.5" Visibility="Collapsed" />
+            <Border x:Name="DragGhost" Width="40" Height="40" CornerRadius="13"
+                    Background="{DynamicResource TileBackgroundBrush}" BorderBrush="{DynamicResource TileBorderBrush}"
+                    BorderThickness="1" Visibility="Collapsed" Opacity="0.95">
+                <Grid>
+                    <TextBlock x:Name="DragGhostText" Text="" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource MutedBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image x:Name="DragGhostIcon" Width="24" Height="24"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                </Grid>
+            </Border>
         </Canvas>
     </Grid>
 </UserControl>
