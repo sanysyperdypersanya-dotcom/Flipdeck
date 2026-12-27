@@ -6,6 +6,7 @@ using System.Windows.Input;
 using FlipDock.App.Services;
 using FlipDock.Core.Apps;
 using FlipDock.Core.Input;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Settings;
 using FlipDock.Core.Widgets;
 using Microsoft.Win32;
@@ -46,12 +47,13 @@ public partial class SettingsWindow : Window
         InitializeComponent();
 
         HeightSlider.Value = Math.Clamp(_draft.Panel.Height, PanelSettings.MinHeight, PanelSettings.MaxHeight);
-        HeightValueText.Text = $"{(int)Math.Round(HeightSlider.Value)} пікс.";
+        HeightValueText.Text = Loc.T("{0} пікс.", (int)Math.Round(HeightSlider.Value));
         HideFullscreenCheck.IsChecked = _draft.Panel.HideInFullscreen;
         AutoHideTopCheck.IsChecked = _draft.Panel.AutoHideTop;
         TopStyleCombo.SelectedIndex = _draft.Panel.TopVisualStyle == PanelVisualStyle.IconTiles ? 1 : 0;
         HotkeyBox.Text = _draft.Hotkey;
         ThemeCombo.SelectedIndex = (int)_draft.Theme;
+        LanguageCombo.SelectedIndex = _draft.Language == AppLanguage.English ? 1 : 0;
         AutostartCheck.IsChecked = SafeGetAutostart();
         SettingsPathText.Text = new SettingsStore().FilePath;
         LogPathText.Text = AppPaths.LogFile;
@@ -91,7 +93,7 @@ public partial class SettingsWindow : Window
         }
 
         _catalogLoading = true;
-        CatalogStatusText.Text = "Сканування меню «Пуск» і застосунків Store…";
+        CatalogStatusText.Text = Loc.T("Сканування меню «Пуск» і застосунків Store…");
         IReadOnlyList<CatalogApp> loaded;
         try
         {
@@ -101,7 +103,7 @@ public partial class SettingsWindow : Window
         {
             _catalogLoading = false;
             AppLog.Error("Не вдалося завантажити каталог програм", ex);
-            CatalogStatusText.Text = "Не вдалося завантажити каталог: " + ex.Message;
+            CatalogStatusText.Text = Loc.T("Не вдалося завантажити каталог: {0}", ex.Message);
             return;
         }
 
@@ -146,7 +148,7 @@ public partial class SettingsWindow : Window
         }
 
         var value = (int)Math.Round(e.NewValue);
-        HeightValueText.Text = $"{value} пікс.";
+        HeightValueText.Text = Loc.T("{0} пікс.", value);
         if (!_loading)
         {
             _draft.Panel.Height = value;
@@ -188,7 +190,7 @@ public partial class SettingsWindow : Window
         var modifiers = ToHotkeyModifiers(keyboardModifiers);
         if (modifiers == HotkeyModifiers.None)
         {
-            SaveErrorText.Text = "Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.";
+            SaveErrorText.Text = Loc.T("Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.");
             return;
         }
 
@@ -200,7 +202,7 @@ public partial class SettingsWindow : Window
         }
         else
         {
-            SaveErrorText.Text = error ?? "Цю клавішу не можна використати в гарячій комбінації.";
+            SaveErrorText.Text = error ?? Loc.T("Цю клавішу не можна використати в гарячій комбінації.");
         }
     }
 
@@ -219,7 +221,7 @@ public partial class SettingsWindow : Window
     private string FaceLabel(int index)
     {
         var title = _draft.Faces[index].Title.Trim();
-        return title.Length > 0 ? $"Сторона {index + 1} — {title}" : $"Сторона {index + 1}";
+        return title.Length > 0 ? Loc.T("Сторона {0} — {1}", index + 1, title) : Loc.T("Сторона {0}", index + 1);
     }
 
     private void RefreshFaceUi()
@@ -279,8 +281,8 @@ public partial class SettingsWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Виберіть програму або ярлик",
-            Filter = "Програми та ярлики|*.exe;*.lnk;*.bat;*.cmd;*.msc;*.cpl;*.appref-ms|Усі файли|*.*",
+            Title = Loc.T("Виберіть програму або ярлик"),
+            Filter = Loc.T("Програми та ярлики|*.exe;*.lnk;*.bat;*.cmd;*.msc;*.cpl;*.appref-ms|Усі файли|*.*"),
             CheckFileExists = true,
             Multiselect = false,
         };
@@ -293,7 +295,7 @@ public partial class SettingsWindow : Window
         var app = _catalogService.FromFile(dialog.FileName);
         if (app is null)
         {
-            SaveErrorText.Text = "Цей файл не схожий на програму (.exe, .lnk, .bat, .cmd…).";
+            SaveErrorText.Text = Loc.T("Цей файл не схожий на програму (.exe, .lnk, .bat, .cmd…).");
             return;
         }
 
@@ -306,7 +308,7 @@ public partial class SettingsWindow : Window
         SettingsNormalizer.NormalizePinnedApp(pinned);
         if (CurrentFace.PinnedApps.Any(p => string.Equals(p.Id, pinned.Id, StringComparison.OrdinalIgnoreCase)))
         {
-            SaveErrorText.Text = $"«{pinned.Name}» уже закріплено на цій стороні.";
+            SaveErrorText.Text = Loc.T("«{0}» уже закріплено на цій стороні.", pinned.Name);
             return;
         }
 
@@ -429,8 +431,8 @@ public partial class SettingsWindow : Window
         }
 
         CatalogStatusText.Text = filter.Length == 0
-            ? $"У каталозі: {_catalog.Count} програм. Двічі клацніть, щоб закріпити."
-            : $"Знайдено: {list.Count} із {_catalog.Count}.";
+            ? Loc.T("У каталозі: {0} програм. Двічі клацніть, щоб закріпити.", _catalog.Count)
+            : Loc.T("Знайдено: {0} із {1}.", list.Count, _catalog.Count);
     }
 
     // ---------- General ----------
@@ -471,16 +473,17 @@ public partial class SettingsWindow : Window
             ? PanelVisualStyle.IconTiles
             : PanelVisualStyle.Capsule;
         _draft.Theme = (ThemeMode)Math.Clamp(ThemeCombo.SelectedIndex, 0, 2);
+        _draft.Language = LanguageCombo.SelectedIndex == 1 ? AppLanguage.English : AppLanguage.Ukrainian;
         _draft.Hotkey = HotkeyBox.Text.Trim();
         for (var i = 0; i < 2; i++)
         {
             var title = _draft.Faces[i].Title.Trim();
-            _draft.Faces[i].Title = title.Length == 0 ? $"Сторона {i + 1}" : title;
+            _draft.Faces[i].Title = title.Length == 0 ? Loc.T("Сторона {0}", i + 1) : title;
         }
 
         if (!HotkeyGesture.TryParse(_draft.Hotkey, out _, out var hotkeyError))
         {
-            SaveErrorText.Text = hotkeyError ?? "Некоректна гаряча комбінація.";
+            SaveErrorText.Text = hotkeyError ?? Loc.T("Некоректна гаряча комбінація.");
             return;
         }
 
@@ -493,7 +496,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Не вдалося застосувати налаштування", ex);
-            error = $"Не вдалося застосувати налаштування: {ex.Message}";
+            error = Loc.T("Не вдалося застосувати налаштування: {0}", ex.Message);
         }
 
         if (error is not null)

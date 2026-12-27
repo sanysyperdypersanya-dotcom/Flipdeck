@@ -9,6 +9,7 @@ using FlipDock.App.Services;
 using FlipDock.App.ViewModels;
 using FlipDock.Core.Apps;
 using FlipDock.Core.Input;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Settings;
 using FlipDock.Core.Widgets;
 using FlipDock.Core.Windows;
@@ -52,7 +53,7 @@ public partial class App : Application
         {
             AppLog.Error("Необроблена помилка інтерфейсу", args.Exception);
             args.Handled = true;
-            _tray?.ShowBalloon("Сталася помилка. Подробиці в журналі app.log.",
+            _tray?.ShowBalloon(Loc.T("Сталася помилка. Подробиці в журналі app.log."),
                 System.Windows.Forms.ToolTipIcon.Warning);
         };
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
@@ -106,6 +107,7 @@ public partial class App : Application
         _store = new SettingsStore();
         var loaded = _store.Load();
         _settings = loaded.Settings;
+        Loc.SetLanguage(_settings.Language);
         _freshSettings = loaded.CreatedDefaults;
         if (!string.IsNullOrWhiteSpace(loaded.Warning))
         {
@@ -120,7 +122,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            warnings.Add("Не вдалося застосувати тему: " + ex.Message);
+            warnings.Add(Loc.T("Не вдалося застосувати тему: {0}", ex.Message));
             AppLog.Error("Тема", ex);
         }
 
@@ -157,13 +159,13 @@ public partial class App : Application
         }
         else
         {
-            warnings.Add($"Недійсна гаряча клавіша «{_settings.Hotkey}»: {parseError} Застосовано {gesture.Format()}.");
+            warnings.Add(Loc.T("Недійсна гаряча клавіша «{0}»: {1} Застосовано {2}.", _settings.Hotkey, parseError, gesture.Format()));
             _settings.Hotkey = gesture.Format();
         }
 
         if (!_hotkey.TryRegister(gesture, out var hotkeyError))
         {
-            warnings.Add(hotkeyError ?? "Не вдалося зареєструвати гарячу клавішу.");
+            warnings.Add(hotkeyError ?? Loc.T("Не вдалося зареєструвати гарячу клавішу."));
         }
 
         _panel.SetAutoHideMode(_settings.Panel.AutoHideTop);
@@ -211,7 +213,7 @@ public partial class App : Application
 
         if (warnings.Count > 0)
         {
-            var text = warnings[0] + (warnings.Count > 1 ? $" (ще попереджень: {warnings.Count - 1})" : string.Empty);
+            var text = warnings[0] + (warnings.Count > 1 ? Loc.T(" (ще попереджень: {0})", warnings.Count - 1) : string.Empty);
             if (text.Length > 250)
             {
                 text = text[..247] + "…";
@@ -275,7 +277,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Не вдалося перезапустити від імені адміністратора", ex);
-            _tray?.ShowBalloon("Не вдалося запустити від імені адміністратора: " + ex.Message,
+            _tray?.ShowBalloon(Loc.T("Не вдалося запустити від імені адміністратора: {0}", ex.Message),
                 System.Windows.Forms.ToolTipIcon.Warning);
         }
     }
@@ -414,8 +416,8 @@ public partial class App : Application
             ? "Автоприховування верхньої панелі увімкнено"
             : "Автоприховування верхньої панелі вимкнено");
         _tray?.ShowBalloon(_settings.Panel.AutoHideTop
-            ? "Автоприховування увімкнено: наведіть курсор на верхній край екрана, щоб показати панель."
-            : "Автоприховування вимкнено: панель знову закріплена зверху.");
+            ? Loc.T("Автоприховування увімкнено: наведіть курсор на верхній край екрана, щоб показати панель.")
+            : Loc.T("Автоприховування вимкнено: панель знову закріплена зверху."));
     }
 
     private void ApplyTopAutoHideMode()
@@ -569,7 +571,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             AppLog.Error("Не вдалося зберегти налаштування", ex);
-            _panel?.ShowError($"Не вдалося зберегти налаштування: {ex.Message}");
+            _panel?.ShowError(Loc.T("Не вдалося зберегти налаштування: {0}", ex.Message));
         }
     }
 
@@ -691,20 +693,20 @@ public partial class App : Application
     {
         if (_hotkey is null || _store is null)
         {
-            return "Служби налаштувань недоступні.";
+            return Loc.T("Служби налаштувань недоступні.");
         }
 
         next.ActiveFace = _panelVm?.ActiveFace ?? _settings.ActiveFace;
         if (!HotkeyGesture.TryParse(next.Hotkey, out var gesture, out var parseError) || gesture is null)
         {
-            return parseError ?? "Некоректна гаряча комбінація.";
+            return parseError ?? Loc.T("Некоректна гаряча комбінація.");
         }
 
         var previousGesture = _hotkey.Current;
         var hotkeyChanged = !Equals(previousGesture, gesture);
         if (hotkeyChanged && !_hotkey.TryRegister(gesture, out var hotkeyError))
         {
-            return hotkeyError ?? "Не вдалося зареєструвати гарячу клавішу.";
+            return hotkeyError ?? Loc.T("Не вдалося зареєструвати гарячу клавішу.");
         }
 
         try
@@ -725,10 +727,12 @@ public partial class App : Application
                 }
             }
 
-            return $"Не вдалося зберегти налаштування: {ex.Message}";
+            return Loc.T("Не вдалося зберегти налаштування: {0}", ex.Message);
         }
 
+        Loc.SetLanguage(next.Language);
         _settings = next;
+        _tray?.ApplyLanguage();
         _panelVm?.ApplySettings(_settings);
         _panel?.UpdateSettings(_settings);
         try
@@ -738,7 +742,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             AppLog.Error("Тема", ex);
-            return $"Налаштування збережено, але тему не застосовано: {ex.Message}";
+            return Loc.T("Налаштування збережено, але тему не застосовано: {0}", ex.Message);
         }
 
         ApplyTopAutoHideMode();
@@ -778,7 +782,7 @@ public partial class App : Application
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Зміна автозапуску", ex);
-            return $"Не вдалося змінити автозапуск: {ex.Message}";
+            return Loc.T("Не вдалося змінити автозапуск: {0}", ex.Message);
         }
     }
 
@@ -792,7 +796,7 @@ public partial class App : Application
             return;
         }
 
-        _tray?.ShowBalloon(next ? "Автозапуск увімкнено." : "Автозапуск вимкнено.");
+        _tray?.ShowBalloon(Loc.T(next ? "Автозапуск увімкнено." : "Автозапуск вимкнено."));
     }
 
     private void ExitApplication()

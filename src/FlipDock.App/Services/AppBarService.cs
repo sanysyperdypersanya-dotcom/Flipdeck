@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using FlipDock.Core.Localization;
 
 namespace FlipDock.App.Services;
 
@@ -46,7 +47,7 @@ public sealed class AppBarService : IDisposable
         _bottom = bottom;
         _hwnd = new WindowInteropHelper(window).EnsureHandle();
         _source = HwndSource.FromHwnd(_hwnd)
-                  ?? throw new InvalidOperationException("Не вдалося отримати вікно панелі.");
+                  ?? throw new InvalidOperationException(Loc.T("Не вдалося отримати вікно панелі."));
         _source.AddHook(WndProc);
         _taskbarCreatedMessage = Native.RegisterWindowMessage("TaskbarCreated");
     }
@@ -238,7 +239,7 @@ public sealed class AppBarService : IDisposable
         if (!_fallbackWarned)
         {
             _fallbackWarned = true;
-            Warning?.Invoke("Не вдалося зарезервувати місце на екрані (AppBar). Панель працює як звичайне вікно поверх інших.");
+            Warning?.Invoke(Loc.T("Не вдалося зарезервувати місце на екрані (AppBar). Панель працює як звичайне вікно поверх інших."));
         }
     }
 

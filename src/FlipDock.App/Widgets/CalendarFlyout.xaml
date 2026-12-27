@@ -1,6 +1,7 @@
 <UserControl x:Class="FlipDock.App.Widgets.CalendarFlyout"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:FlipDock.App.Localization"
              Width="272" Focusable="False"
              FontFamily="Segoe UI Variable Text, Segoe UI"
              Tag="fd-interactive">
@@ -17,22 +18,22 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Content="&#x2039;" Width="28" Height="28" MinHeight="0" Padding="0"
-                        FontSize="16" Click="OnPrev" ToolTip="Попередній місяць" />
+                        FontSize="16" Click="OnPrev" ToolTip="{loc:Tr 'Попередній місяць'}" />
                 <TextBlock Grid.Column="1" Text="{Binding MonthTitle}" FontSize="14" FontWeight="SemiBold"
                            Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center"
                            VerticalAlignment="Center" />
                 <Button Grid.Column="2" Content="&#x203A;" Width="28" Height="28" MinHeight="0" Padding="0"
-                        FontSize="16" Click="OnNext" ToolTip="Наступний місяць" />
+                        FontSize="16" Click="OnNext" ToolTip="{loc:Tr 'Наступний місяць'}" />
             </Grid>
 
             <UniformGrid Columns="7" Margin="0,0,0,3">
-                <TextBlock Text="Пн" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Вт" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Ср" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Чт" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Пт" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Сб" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
-                <TextBlock Text="Нд" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Пн'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Вт'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Ср'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Чт'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Пт'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Сб'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Tr 'Нд'}" FontSize="11" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" />
             </UniformGrid>
 
             <ItemsControl ItemsSource="{Binding Days}" Focusable="False">

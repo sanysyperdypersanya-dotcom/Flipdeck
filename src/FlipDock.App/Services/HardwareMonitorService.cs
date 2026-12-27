@@ -1,3 +1,4 @@
+using FlipDock.Core.Localization;
 using LibreHardwareMonitor.Hardware;
 
 namespace FlipDock.App.Services;
@@ -13,7 +14,7 @@ public sealed record FanReading(string Hardware, string Sensor, double Rpm, bool
         }
 
         var digits = new string(Sensor.Where(char.IsDigit).ToArray());
-        return digits.Length == 0 ? "ГП" : "ГП" + digits;
+        return digits.Length == 0 ? Loc.T("ГП") : Loc.T("ГП") + digits;
     }
 }
 

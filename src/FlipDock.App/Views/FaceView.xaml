@@ -1,6 +1,7 @@
 <UserControl x:Class="FlipDock.App.Views.FaceView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:FlipDock.App.Localization"
              xmlns:settings="clr-namespace:FlipDock.Core.Settings;assembly=FlipDock.Core"
              Focusable="False"
              FontFamily="Segoe UI Variable Text, Segoe UI">
@@ -138,7 +139,7 @@
                     </ItemsControl>
                 </ScrollViewer>
 
-                <TextBlock Grid.Column="0" Text="Тут поки порожньо — перетягніть програму чи ярлик на панель, або правий клік → «Налаштування…»"
+                <TextBlock Grid.Column="0" Text="{loc:Tr 'Тут поки порожньо — перетягніть програму чи ярлик на панель, або правий клік → «Налаштування…»'}"
                            FontSize="12" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center" HorizontalAlignment="Center" Margin="16,0"
                            IsHitTestVisible="False" Visibility="{Binding EmptyVisibility}" />

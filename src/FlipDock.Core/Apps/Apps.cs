@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FlipDock.Core.Localization;
 
 namespace FlipDock.Core.Apps;
 
@@ -40,7 +41,7 @@ public sealed class PinnedApp
     {
         if (string.IsNullOrWhiteSpace(target))
         {
-            return "Без назви";
+            return Loc.T("Без назви");
         }
 
         var name = target.StartsWith(AppsFolderTargetPrefix, StringComparison.OrdinalIgnoreCase)
@@ -96,7 +97,7 @@ public static class LaunchCommandBuilder
     {
         if (string.IsNullOrWhiteSpace(app.Name) && string.IsNullOrWhiteSpace(app.Target) && string.IsNullOrWhiteSpace(app.AppUserModelId))
         {
-            return "Елемент не має назви або цілі запуску.";
+            return Loc.T("Елемент не має назви або цілі запуску.");
         }
 
         if (!string.IsNullOrWhiteSpace(app.AppUserModelId))
@@ -106,7 +107,7 @@ public static class LaunchCommandBuilder
 
         if (string.IsNullOrWhiteSpace(app.Target))
         {
-            return $"«{app.Name}» не має цілі запуску.";
+            return Loc.T("«{0}» не має цілі запуску.", app.Name);
         }
 
         var target = app.Target.Trim();
@@ -119,12 +120,12 @@ public static class LaunchCommandBuilder
 
         if (target.IndexOfAny(InvalidPathChars) >= 0)
         {
-            return $"«{app.Name}» має некоректний шлях.";
+            return Loc.T("«{0}» має некоректний шлях.", app.Name);
         }
 
         if (!File.Exists(target) && !Directory.Exists(target))
         {
-            return $"«{app.Name}»: ціль не знайдено — {target}";
+            return Loc.T("«{0}»: ціль не знайдено — {1}", app.Name, target);
         }
 
         return null;
@@ -178,7 +179,7 @@ public sealed class LaunchService
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return new LaunchResult(false, $"Не вдалося запустити «{app.Name}»: {ex.Message}");
+            return new LaunchResult(false, Loc.T("Не вдалося запустити «{0}»: {1}", app.Name, ex.Message));
         }
     }
 }

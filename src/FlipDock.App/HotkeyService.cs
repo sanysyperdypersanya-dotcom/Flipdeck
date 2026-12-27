@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using FlipDock.Core.Input;
+using FlipDock.Core.Localization;
 
 namespace FlipDock.App;
 
@@ -26,7 +27,7 @@ public sealed class HotkeyService : IDisposable
     {
         _hwnd = new WindowInteropHelper(window).EnsureHandle();
         _source = HwndSource.FromHwnd(_hwnd)
-                  ?? throw new InvalidOperationException("Не вдалося отримати вікно для гарячої клавіші.");
+                  ?? throw new InvalidOperationException(Loc.T("Не вдалося отримати вікно для гарячої клавіші."));
         _source.AddHook(WndProc);
     }
 
@@ -51,8 +52,8 @@ public sealed class HotkeyService : IDisposable
         {
             var code = Marshal.GetLastWin32Error();
             error = code == 1409
-                ? $"Комбінацію {gesture.Format()} уже використовує інша програма."
-                : $"Не вдалося зареєструвати {gesture.Format()} (код {code}).";
+                ? Loc.T("Комбінацію {0} уже використовує інша програма.", gesture.Format())
+                : Loc.T("Не вдалося зареєструвати {0} (код {1}).", gesture.Format(), code);
             return false;
         }
 

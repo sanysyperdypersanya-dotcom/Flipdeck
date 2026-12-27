@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using FlipDock.App.Services;
 using FlipDock.Core.Apps;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Settings;
 using FlipDock.Core.Windows;
 using FlipDock.Core.Widgets;
@@ -374,7 +375,7 @@ public sealed class PanelViewModel : ObservableObject
         if (failed.Count > 0)
         {
             ErrorOccurred?.Invoke(
-                $"Не вдалося закріпити: {string.Join(", ", failed)}. Підходять .exe, .lnk, .bat, .cmd, .msc, .cpl, .appref-ms.");
+                Loc.T("Не вдалося закріпити: {0}. Підходять .exe, .lnk, .bat, .cmd, .msc, .cpl, .appref-ms.", string.Join(", ", failed)));
         }
     }
 
@@ -404,7 +405,7 @@ public sealed class PanelViewModel : ObservableObject
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error("Не вдалося зберегти налаштування панелі", ex);
-            ErrorOccurred?.Invoke($"Не вдалося зберегти налаштування: {ex.Message}");
+            ErrorOccurred?.Invoke(Loc.T("Не вдалося зберегти налаштування: {0}", ex.Message));
         }
     }
 
@@ -530,7 +531,7 @@ public sealed class FaceViewModel : ObservableObject
     public void Activate(BarItemViewModel item, FrameworkElement? anchor, bool shift) =>
         _owner.ActivateItem(item, anchor, shift);
 
-    public string DropHintText => $"Відпустіть, щоб закріпити на стороні «{Config.Title.Trim()}»";
+    public string DropHintText => Loc.T("Відпустіть, щоб закріпити на стороні «{0}»", Config.Title.Trim());
 
     public void CloseItem(BarItemViewModel item) => _owner.CloseItem(item);
 
@@ -598,7 +599,11 @@ public sealed class BarItemViewModel
     /// <summary>Shown on hover for any running app: close its window(s) without activating it.</summary>
     public Visibility CloseBadgeVisibility => IsRunning ? Visibility.Visible : Visibility.Collapsed;
 
-    public string CloseBadgeToolTip => Model.WindowCount > 1 ? $"Закрити всі вікна ({Model.WindowCount})" : "Закрити вікно";
+    public string CloseBadgeToolTip => Model.WindowCount > 1
+        ? Loc.T("Закрити всі вікна ({0})", Model.WindowCount)
+        : Loc.T("Закрити вікно");
 
-    public string ToolTipText => Model.WindowCount > 1 ? $"{Title} ({Model.WindowCount} вікна)" : Title;
+    public string ToolTipText => Model.WindowCount > 1
+        ? Loc.T("{0} ({1} вікна)", Title, Model.WindowCount)
+        : Title;
 }

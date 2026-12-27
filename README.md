@@ -66,9 +66,9 @@ The panel does not steal focus from the active app (like the native taskbar). Wh
 
 ## Settings (tray → "Settings…" or relaunching FlipDock)
 
-- **Panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), hide in full screen, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
+- **Additional panel** — height 36–96 DIP (default 52), top-panel style (Capsule / Individual tiles), hide in full screen, top-panel auto-hide, hotkey capture (if the combination is taken, the previous hotkey remains active), theme: System / Dark / Light.
 - **Faces & apps** — face title; pinned apps (add from the Start Menu/Store catalog, "Browse…" for `.exe`/`.lnk`, remove, reorder); widgets (**clock & calendar**, **system**: CPU/GPU, temperatures, FPS, ping; **PC fans**: RPM) — add, remove, reorder. Changes apply with "Save"; "Close" without saving discards them.
-- **General** — autostart (`HKCU\...\Run`), settings and log file paths.
+- **General** — **interface language: Українська / English** (applies to the whole UI: settings, panel menus, tray, widget labels and tooltips), autostart (`HKCU\...\Run`), settings and log file paths.
 
 ## Data
 
@@ -88,9 +88,9 @@ dotnet run --project src\FlipDock.App\FlipDock.App.csproj
 
 Project structure:
 
-- `src\FlipDock.Core` — settings models and normalization, settings store, hotkeys, launch command builder, window grouping and face button composition, widget types, calendar grid;
-- `src\FlipDock.App` — WPF top panel window (AppBar, flip animation, context menus), `FaceView`, widgets (clock + calendar, system sensors, PC fans), services (app catalog, icons, window tracker, window activation, fullscreen detection, hotkey, tray, themes, autostart, `HardwareMonitorService` based on LibreHardwareMonitor, `FpsProvider` — RTSS or display refresh rate), settings window;
-- `tests\FlipDock.Tests` — xUnit tests: 57 tests (settings, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, process termination).
+- `src\FlipDock.Core` — settings models and normalization (including interface language), settings store, localization, hotkeys, launch command builder, window grouping and face button composition, widget types, calendar grid;
+- `src\FlipDock.App` — WPF top panel window (AppBar, flip animation, context menus), `FaceView`, widgets (clock + calendar, system sensors, PC fans), services (app catalog, icons, window tracker, window activation, fullscreen detection, hotkey, tray, themes, autostart, `HardwareMonitorService` based on LibreHardwareMonitor, `FpsProvider` — RTSS or display refresh rate), localization markup extension, settings window;
+- `tests\FlipDock.Tests` — xUnit tests: 61 tests (settings, localization Ukrainian/English, panel styles, search/launch, button composition, calendar, pinning from the panel and drag-and-drop, reordering tiles on the panel, running-app badges, splitting open windows between panels, fullscreen suppression, process termination).
 
 ## Manually verified
 
@@ -102,3 +102,4 @@ Project structure:
 - Dragging pinned tiles reorders them and saves the new order immediately; 50 pinned apps stay within the screen and scroll horizontally.
 - Compact Capsule and Individual tiles styles verified in dark and light themes; settings window text is white.
 - Dragging files onto the panel pins them; the "Terminate app" action fully closes classic apps (tested with Notepad and Synology Note Station).
+- English interface verified live: settings window has no Ukrainian UI strings, "Additional panel" tab appears, top-panel context menu is English, and widget counters show `CPU` / `GPU`; Ukrainian remains the default.

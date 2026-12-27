@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using Microsoft.Win32;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Settings;
 using ThemeMode = FlipDock.Core.Settings.ThemeMode;
 
@@ -88,9 +89,9 @@ public static class StartupRegistration
 
     public static void Enable()
     {
-        var exe = Environment.ProcessPath ?? throw new InvalidOperationException("Не вдалося визначити шлях до FlipDock.exe.");
+        var exe = Environment.ProcessPath ?? throw new InvalidOperationException(Loc.T("Не вдалося визначити шлях до FlipDock.exe."));
         using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true)
-                        ?? throw new InvalidOperationException("Не вдалося відкрити ключ автозапуску.");
+                        ?? throw new InvalidOperationException(Loc.T("Не вдалося відкрити ключ автозапуску."));
         key.SetValue(ValueName, $"\"{exe}\"");
     }
 

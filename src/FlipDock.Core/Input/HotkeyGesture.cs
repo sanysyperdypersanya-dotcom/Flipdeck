@@ -1,3 +1,5 @@
+using FlipDock.Core.Localization;
+
 namespace FlipDock.Core.Input;
 
 [Flags]
@@ -45,13 +47,13 @@ public sealed record HotkeyGesture(HotkeyModifiers Modifiers, uint VirtualKey, s
 
         if (modifiers == HotkeyModifiers.None)
         {
-            error = "Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.";
+            error = Loc.T("Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.");
             return false;
         }
 
         if (!CanonicalKeyNames.TryGetValue(virtualKey, out var canonical))
         {
-            error = "Цю клавішу не можна використати в гарячій комбінації.";
+            error = Loc.T("Цю клавішу не можна використати в гарячій комбінації.");
             return false;
         }
 
@@ -69,14 +71,14 @@ public sealed record HotkeyGesture(HotkeyModifiers Modifiers, uint VirtualKey, s
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            error = "Комбінація не може бути порожньою.";
+            error = Loc.T("Комбінація не може бути порожньою.");
             return false;
         }
 
         var tokens = text.Split('+', StringSplitOptions.TrimEntries);
         if (tokens.Any(string.IsNullOrEmpty))
         {
-            error = "Порожній елемент у комбінації.";
+            error = Loc.T("Порожній елемент у комбінації.");
             return false;
         }
 
@@ -90,7 +92,7 @@ public sealed record HotkeyGesture(HotkeyModifiers Modifiers, uint VirtualKey, s
             {
                 if (i == tokens.Length - 1)
                 {
-                    error = "Потрібна основна клавіша після модифікаторів.";
+                    error = Loc.T("Потрібна основна клавіша після модифікаторів.");
                     return false;
                 }
 
@@ -100,7 +102,7 @@ public sealed record HotkeyGesture(HotkeyModifiers Modifiers, uint VirtualKey, s
 
             if (i != tokens.Length - 1)
             {
-                error = $"Невідомий модифікатор: {token}.";
+                error = Loc.T("Невідомий модифікатор: {0}.", token);
                 return false;
             }
 
@@ -109,13 +111,13 @@ public sealed record HotkeyGesture(HotkeyModifiers Modifiers, uint VirtualKey, s
 
         if (modifiers == HotkeyModifiers.None)
         {
-            error = "Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.";
+            error = Loc.T("Потрібен щонайменше один модифікатор: Ctrl, Alt, Shift або Win.");
             return false;
         }
 
         if (!TryNormalizeKey(keyToken, out var canonical, out var virtualKey))
         {
-            error = $"Невідома клавіша: {keyToken}.";
+            error = Loc.T("Невідома клавіша: {0}.", keyToken);
             return false;
         }
 

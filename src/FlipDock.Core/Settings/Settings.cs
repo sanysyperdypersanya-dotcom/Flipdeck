@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FlipDock.Core.Apps;
 using FlipDock.Core.Input;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Storage;
 using FlipDock.Core.Widgets;
 
@@ -11,6 +12,12 @@ public enum ThemeMode
     System,
     Dark,
     Light,
+}
+
+public enum AppLanguage
+{
+    Ukrainian,
+    English,
 }
 
 public enum PanelVisualStyle
@@ -69,12 +76,12 @@ public sealed class FaceConfig
     public static FaceConfig CreateDefault(int index) => index == 1
         ? new FaceConfig
         {
-            Title = "Сторона 2",
+            Title = Loc.T("Сторона 2"),
             Widgets = [WidgetTypes.CreateDefault(WidgetTypes.Clock)!],
         }
         : new FaceConfig
         {
-            Title = "Сторона 1",
+            Title = Loc.T("Сторона 1"),
             Widgets =
             [
                 WidgetTypes.CreateDefault(WidgetTypes.Clock)!,
@@ -91,6 +98,7 @@ public class AppSettings
     public int Version { get; set; } = CurrentVersion;
     public string Hotkey { get; set; } = HotkeyGesture.DefaultText;
     public ThemeMode Theme { get; set; } = ThemeMode.System;
+    public AppLanguage Language { get; set; } = AppLanguage.Ukrainian;
     public int ActiveFace { get; set; }
     public PanelSettings Panel { get; set; } = new();
     public List<FaceConfig> Faces { get; set; } =
@@ -161,6 +169,11 @@ public static class SettingsNormalizer
             value.Theme = ThemeMode.System;
         }
 
+        if (!Enum.IsDefined(value.Language))
+        {
+            value.Language = AppLanguage.Ukrainian;
+        }
+
         value.ActiveFace = value.ActiveFace == 1 ? 1 : 0;
         value.Panel ??= new PanelSettings();
         value.Panel.Height = Math.Clamp(value.Panel.Height, PanelSettings.MinHeight, PanelSettings.MaxHeight);
@@ -197,7 +210,7 @@ public static class SettingsNormalizer
 
     private static void NormalizeFace(FaceConfig face, int index)
     {
-        face.Title = string.IsNullOrWhiteSpace(face.Title) ? $"Сторона {index + 1}" : face.Title.Trim();
+        face.Title = string.IsNullOrWhiteSpace(face.Title) ? Loc.T("Сторона {0}", index + 1) : face.Title.Trim();
         if (face.Title.Length > FaceConfig.MaxTitleLength)
         {
             face.Title = face.Title[..FaceConfig.MaxTitleLength];
@@ -340,19 +353,19 @@ public sealed class SettingsStore
             var settings = AtomicJsonFile.Read<AppSettings>(FilePath);
             if (settings is null)
             {
-                return Recover("файл порожній");
+                return Recover(Loc.T("файл порожній"));
             }
 
             if (settings.Version != AppSettings.CurrentVersion)
             {
-                return Recover($"непідтримувана версія {settings.Version}");
+                return Recover(Loc.T("непідтримувана версія {0}", settings.Version));
             }
 
             return new SettingsLoadResult(SettingsNormalizer.Normalize(settings), null, CreatedDefaults: false);
         }
         catch (Exception ex) when (IsRecoverable(ex))
         {
-            return Recover($"помилка читання: {ex.Message}");
+            return Recover(Loc.T("помилка читання: {0}", ex.Message));
         }
     }
 
@@ -367,8 +380,8 @@ public sealed class SettingsStore
     {
         var backup = AtomicJsonFile.TryQuarantine(FilePath);
         var warning = backup is null
-            ? $"Не вдалося прочитати settings.json ({reason}). Застосовано типові налаштування."
-            : $"Файл settings.json пошкоджено ({reason}). Його перенесено в {Path.GetFileName(backup)}, застосовано типові налаштування.";
+            ? Loc.T("Не вдалося прочитати settings.json ({0}). Застосовано типові налаштування.", reason)
+            : Loc.T("Файл settings.json пошкоджено ({0}). Його перенесено в {1}, застосовано типові налаштування.", reason, Path.GetFileName(backup));
         return new SettingsLoadResult(SettingsNormalizer.Normalize(new AppSettings()), warning, CreatedDefaults: true);
     }
 

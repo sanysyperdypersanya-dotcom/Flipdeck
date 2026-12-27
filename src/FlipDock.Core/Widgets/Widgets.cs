@@ -1,3 +1,5 @@
+using FlipDock.Core.Localization;
+
 namespace FlipDock.Core.Widgets;
 
 public static class WidgetTypes
@@ -13,9 +15,9 @@ public static class WidgetTypes
 
     public static string DisplayName(string type) => type.ToLowerInvariant() switch
     {
-        Clock => "Годинник і календар",
-        System => "Система (ЦП, ГП, FPS, пінг)",
-        Fans => "Кулери ПК (об/хв)",
+        Clock => Loc.T("Годинник і календар"),
+        System => Loc.T("Система (ЦП, ГП, FPS, пінг)"),
+        Fans => Loc.T("Кулери ПК (об/хв)"),
         _ => type,
     };
 

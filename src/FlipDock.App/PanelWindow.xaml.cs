@@ -10,6 +10,7 @@ using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using FlipDock.App.Services;
 using FlipDock.App.ViewModels;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Settings;
 
 namespace FlipDock.App;
@@ -441,14 +442,14 @@ public partial class PanelWindow : Window
     private ContextMenu BuildBackgroundMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(MenuItemFor("Перегорнути панель", () => FlipGesture?.Invoke(), _settings.Hotkey));
-        menu.Items.Add(MenuItemFor("Сховати панель", () => UserHideRequested?.Invoke(true)));
+        menu.Items.Add(MenuItemFor(Loc.T("Перегорнути панель"), () => FlipGesture?.Invoke(), _settings.Hotkey));
+        menu.Items.Add(MenuItemFor(Loc.T("Сховати панель"), () => UserHideRequested?.Invoke(true)));
         menu.Items.Add(Divider());
         menu.Items.Add(MenuItemFor(
-            AutoHideChecked ? "Вимкнути автоприховування верхньої панелі" : "Увімкнути автоприховування верхньої панелі",
+            Loc.T(AutoHideChecked ? "Вимкнути автоприховування верхньої панелі" : "Увімкнути автоприховування верхньої панелі"),
             () => AutoHideToggleRequested?.Invoke()));
-        menu.Items.Add(MenuItemFor("Налаштування…", () => SettingsRequested?.Invoke()));
-        menu.Items.Add(MenuItemFor("Вихід", () => ExitRequested?.Invoke()));
+        menu.Items.Add(MenuItemFor(Loc.T("Налаштування…"), () => SettingsRequested?.Invoke()));
+        menu.Items.Add(MenuItemFor(Loc.T("Вихід"), () => ExitRequested?.Invoke()));
         return menu;
     }
 
@@ -460,24 +461,24 @@ public partial class PanelWindow : Window
 
         if (pinned is not null)
         {
-            menu.Items.Add(MenuItemFor($"Відкріпити зі сторони {_vm.ActiveFace + 1}", () => _vm.Unpin(item)));
+            menu.Items.Add(MenuItemFor(Loc.T("Відкріпити зі сторони {0}", _vm.ActiveFace + 1), () => _vm.Unpin(item)));
             if (!IsPinnedOnFace(other, pinned.Id))
             {
-                menu.Items.Add(MenuItemFor($"Закріпити також на стороні {other + 1}", () => _vm.Pin(item, other)));
+                menu.Items.Add(MenuItemFor(Loc.T("Закріпити також на стороні {0}", other + 1), () => _vm.Pin(item, other)));
             }
 
             if (item.Model.Group is not null)
             {
-                menu.Items.Add(MenuItemFor("Відкрити новий екземпляр", () => _vm.LaunchNew(item)));
+                menu.Items.Add(MenuItemFor(Loc.T("Відкрити новий екземпляр"), () => _vm.LaunchNew(item)));
             }
         }
         else
         {
             menu.Items.Add(MenuItemFor(
-                $"Закріпити на стороні {_vm.ActiveFace + 1} («{_settings.Faces[_vm.ActiveFace].Title}»)",
+                Loc.T("Закріпити на стороні {0} («{1}»)", _vm.ActiveFace + 1, _settings.Faces[_vm.ActiveFace].Title),
                 () => _vm.Pin(item, _vm.ActiveFace)));
             menu.Items.Add(MenuItemFor(
-                $"Закріпити на стороні {other + 1} («{_settings.Faces[other].Title}»)",
+                Loc.T("Закріпити на стороні {0} («{1}»)", other + 1, _settings.Faces[other].Title),
                 () => _vm.Pin(item, other)));
         }
 
@@ -485,11 +486,11 @@ public partial class PanelWindow : Window
         {
             menu.Items.Add(Divider());
             menu.Items.Add(MenuItemFor(
-                item.Model.Group.Windows.Count > 1 ? "Закрити вікна" : "Закрити вікно",
+                Loc.T(item.Model.Group.Windows.Count > 1 ? "Закрити вікна" : "Закрити вікно"),
                 () => _vm.CloseItem(item)));
             if (!item.Model.Group.Key.StartsWith("aumid:", StringComparison.OrdinalIgnoreCase))
             {
-                menu.Items.Add(MenuItemFor("Завершити програму", () => _vm.TerminateItem(item)));
+                menu.Items.Add(MenuItemFor(Loc.T("Завершити програму"), () => _vm.TerminateItem(item)));
             }
         }
 
@@ -514,7 +515,7 @@ public partial class PanelWindow : Window
         }
 
         menu.Items.Add(Divider());
-        menu.Items.Add(MenuItemFor("Закрити вікна", () => _vm.CloseItem(item)));
+        menu.Items.Add(MenuItemFor(Loc.T("Закрити вікна"), () => _vm.CloseItem(item)));
         OpenMenu(menu, anchor ?? this, PlacementMode.Bottom);
     }
 

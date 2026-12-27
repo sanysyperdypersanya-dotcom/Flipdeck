@@ -1,6 +1,7 @@
 using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
+using FlipDock.Core.Localization;
 
 namespace FlipDock.App.Services;
 
@@ -28,7 +29,7 @@ public sealed class FpsProvider
             return new FpsSample(Math.Round(rtss.Value), true, "RTSS");
         }
 
-        return new FpsSample(RefreshRate > 0 ? RefreshRate : null, false, "частота оновлення екрана");
+        return new FpsSample(RefreshRate > 0 ? RefreshRate : null, false, Loc.T("частота оновлення екрана"));
     }
 
     private static int ReadRefreshRate()

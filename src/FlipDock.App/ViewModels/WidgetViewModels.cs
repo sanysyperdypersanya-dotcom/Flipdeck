@@ -4,6 +4,7 @@ using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Threading;
 using FlipDock.App.Services;
+using FlipDock.Core.Localization;
 using FlipDock.Core.Widgets;
 
 namespace FlipDock.App.ViewModels;
@@ -33,7 +34,6 @@ public abstract class WidgetViewModelBase : ObservableObject, IDisposable
 
 public sealed class ClockWidgetViewModel : WidgetViewModelBase
 {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("uk-UA");
     private readonly DispatcherTimer _timer;
     private string _timeText = string.Empty;
     private string _dateText = string.Empty;
@@ -83,8 +83,9 @@ public sealed class ClockWidgetViewModel : WidgetViewModelBase
     private void Update()
     {
         var now = DateTime.Now;
-        TimeText = now.ToString("HH:mm", Culture);
-        DateText = now.ToString("ddd, d MMM", Culture);
+        var culture = Loc.Culture;
+        TimeText = now.ToString("HH:mm", culture);
+        DateText = now.ToString("ddd, d MMM", culture);
     }
 
     public override void Dispose()
@@ -102,7 +103,6 @@ public sealed class SystemWidgetViewModel : WidgetViewModelBase
 {
     public const string PingTarget = "1.1.1.1";
 
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("uk-UA");
     private readonly CpuSampler _cpu = new();
     private readonly HardwareMonitorService _hardware;
     private readonly FpsProvider _fps;
@@ -173,52 +173,53 @@ public sealed class SystemWidgetViewModel : WidgetViewModelBase
         string gpuPart;
         if (snapshot.GpuName is null)
         {
-            gpuPart = "ГП —";
+            gpuPart = Loc.T("ГП —");
         }
         else
         {
             var gpuTempText = snapshot.GpuTempC is > 0 ? $"{snapshot.GpuTempC.Value:0}°" : "—";
-            gpuPart = $"ГП {(snapshot.GpuLoad ?? 0):0}% {gpuTempText}";
+            gpuPart = Loc.T("ГП {0:0}% {1}", snapshot.GpuLoad ?? 0, gpuTempText);
         }
 
-        Line1Text = $"ЦП {cpu:0}% {cpuTempText}   {gpuPart}";
+        Line1Text = Loc.T("ЦП {0:0}% {1}   {2}", cpu, cpuTempText, gpuPart);
 
         var fpsText = fps.Fps is { } f ? $"{f:0}" : "—";
-        var pingText = _pingMs is { } ms ? $"{ms} мс" : (_pingAttempted ? "—" : "…");
-        Line2Text = $"FPS {fpsText} · Пінг {pingText}";
+        var pingText = _pingMs is { } ms ? Loc.T("{0} мс", ms) : (_pingAttempted ? "—" : "…");
+        Line2Text = Loc.T("FPS {0} · Пінг {1}", fpsText, pingText);
         ToolTipText = BuildToolTip(cpu, snapshot, fps, pingText);
     }
 
     private static string BuildToolTip(double cpuLoad, HardwareSnapshot snapshot, FpsSample fps, string pingText)
     {
+        var cpuTemp = snapshot.CpuTempC is > 0 ? $"{snapshot.CpuTempC.Value:0} °C" : Loc.T("температура —");
         var lines = new List<string>
         {
-            $"ЦП: {cpuLoad:0}% · {(snapshot.CpuTempC is > 0 ? $"{snapshot.CpuTempC.Value:0} °C" : "температура —")}",
+            Loc.T("ЦП: {0:0}% · {1}", cpuLoad, cpuTemp),
         };
 
         if (snapshot.GpuName is not null)
         {
-            var gpuLines = $"ГП: {snapshot.GpuName} · {(snapshot.GpuLoad ?? 0):0}% · {(snapshot.GpuTempC is > 0 ? $"{snapshot.GpuTempC.Value:0} °C" : "температура —")}";
-            lines.Add(gpuLines);
+            var gpuTemp = snapshot.GpuTempC is > 0 ? $"{snapshot.GpuTempC.Value:0} °C" : Loc.T("температура —");
+            lines.Add(Loc.T("ГП: {0} · {1:0}% · {2}", snapshot.GpuName, snapshot.GpuLoad ?? 0, gpuTemp));
         }
 
         var (used, total) = SystemMetrics.Memory();
         var (batteryPresent, batteryPercent, charging) = SystemMetrics.Battery();
-        var memoryLine = total > 0 ? $"RAM: {used:0.0}/{total:0.0} ГБ" : "RAM: —";
+        var memoryLine = total > 0 ? Loc.T("RAM: {0:0.0}/{1:0.0} ГБ", used, total) : "RAM: —";
         if (batteryPresent)
         {
-            memoryLine += $" · Батарея: {batteryPercent}%{(charging ? " (заряджання)" : string.Empty)}";
+            memoryLine += Loc.T(" · Батарея: {0}%", batteryPercent) + (charging ? Loc.T(" (заряджання)") : string.Empty);
         }
 
         lines.Add(memoryLine);
         lines.Add(fps.FromRtss
-            ? $"FPS: {fps.Fps:0} — RTSS (активна гра)"
-            : $"FPS: {fps.Fps:0} — {fps.Source}; реальний FPS гри показується, коли запущено RTSS / MSI Afterburner");
-        lines.Add($"Пінг {PingTarget}: {pingText}");
+            ? Loc.T("FPS: {0:0} — RTSS (активна гра)", fps.Fps ?? 0)
+            : Loc.T("FPS: {0:0} — {1}; реальний FPS гри показується, коли запущено RTSS / MSI Afterburner", fps.Fps ?? 0, fps.Source));
+        lines.Add(Loc.T("Пінг {0}: {1}", PingTarget, pingText));
 
         if (snapshot.CpuTempC is null)
         {
-            lines.Add("Температура ЦП і кулери материнської плати: перезапустіть FlipDock від імені адміністратора (трей → «Перезапустити від імені адміністратора…»).");
+            lines.Add(Loc.T("Температура ЦП і кулери материнської плати: перезапустіть FlipDock від імені адміністратора (трей → «Перезапустити від імені адміністратора…»)."));
         }
 
         return string.Join("\n", lines);
@@ -273,7 +274,7 @@ public sealed class FansWidgetViewModel : WidgetViewModelBase
 {
     private readonly HardwareMonitorService _hardware;
     private readonly DispatcherTimer _timer;
-    private string _line1Text = "Кулери —";
+    private string _line1Text = Loc.T("Кулери —");
     private string _line2Text = string.Empty;
     private string _toolTipText = string.Empty;
 
@@ -323,11 +324,10 @@ public sealed class FansWidgetViewModel : WidgetViewModelBase
         var fans = _hardware.Snapshot.Fans;
         if (fans.Count == 0)
         {
-            Line1Text = "Кулери —";
-            Line2Text = "немає даних";
-            ToolTipText =
-                "Оберти кулерів не знайдено. Якщо вентилятори підключені до материнської плати, перезапустіть FlipDock від імені адміністратора " +
-                "(трей → «Перезапустити від імені адміністратора…»), щоб драйвер датчиків їх побачив.";
+            Line1Text = Loc.T("Кулери —");
+            Line2Text = Loc.T("немає даних");
+            ToolTipText = Loc.T(
+                "Оберти кулерів не знайдено. Якщо вентилятори підключені до материнської плати, перезапустіть FlipDock від імені адміністратора (трей → «Перезапустити від імені адміністратора…»), щоб драйвер датчиків їх побачив.");
             return;
         }
 
@@ -335,11 +335,11 @@ public sealed class FansWidgetViewModel : WidgetViewModelBase
         Line1Text = string.Join(" · ", parts.Take(2));
         Line2Text = parts.Count > 2 ? string.Join(" · ", parts.Skip(2).Take(2)) : string.Empty;
 
-        var text = "Оберти кулерів (об/хв):\n" +
+        var text = Loc.T("Оберти кулерів (об/хв):\n") +
                    string.Join("\n", fans.Select(f => $"• {f.ShortName()} — {f.Rpm:0}  ({f.Hardware}: {f.Sensor})"));
         if (!fans.Any(f => !f.IsGpu))
         {
-            text += "\nКулери материнської плати (ЦП/корпус) недоступні без прав адміністратора: трей → «Перезапустити від імені адміністратора…».";
+            text += "\n" + Loc.T("Кулери материнської плати (ЦП/корпус) недоступні без прав адміністратора: трей → «Перезапустити від імені адміністратора…».");
         }
 
         ToolTipText = text;
@@ -355,7 +355,6 @@ public sealed class FansWidgetViewModel : WidgetViewModelBase
 /// <summary>Month grid shown in the clock flyout.</summary>
 public sealed class CalendarFlyoutViewModel : ObservableObject
 {
-    private static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("uk-UA");
     private readonly DateTime _today;
     private DateTime _month;
 
@@ -372,8 +371,9 @@ public sealed class CalendarFlyoutViewModel : ObservableObject
     {
         get
         {
-            var text = _month.ToString("LLLL yyyy", Culture);
-            return text.Length == 0 ? text : char.ToUpper(text[0], Culture) + text[1..];
+            var culture = Loc.Culture;
+            var text = _month.ToString("LLLL yyyy", culture);
+            return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
         }
     }
 
