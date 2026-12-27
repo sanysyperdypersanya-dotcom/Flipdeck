@@ -12,6 +12,12 @@ public partial class FaceView : UserControl
 {
     private const string PinnedDragFormat = "FlipDock.PinnedAppId";
     private BarItemViewModel? _dragItem;
+    private BarItemViewModel? _dragPinnedItem;
+    private FaceViewModel? _dragFace;
+    private FrameworkElement? _dragSourceContainer;
+    private double _dragRowCenterY;
+    private bool _dragPreviewChanged;
+    private bool _dragCommitted;
     private Point _dragStart;
     private bool _suppressClick;
 
@@ -147,9 +153,26 @@ public partial class FaceView : UserControl
         }
 
         _dragItem = null;
+        _dragPinnedItem = item;
         _suppressClick = true;
         HideReorderMarker();
-        ShowDragGhost(item, position);
+
+        _dragFace = DataContext as FaceViewModel;
+        _dragPreviewChanged = false;
+        _dragCommitted = false;
+        _dragSourceContainer = null;
+        _dragRowCenterY = _dragStart.Y;
+        if (_dragFace is not null && AppsItems.ItemContainerGenerator.ContainerFromItem(item) is FrameworkElement container)
+        {
+            _dragSourceContainer = container;
+            var bounds = container.TransformToAncestor(FaceRoot)
+                .TransformBounds(new Rect(0, 0, container.ActualWidth, container.ActualHeight));
+            _dragRowCenterY = bounds.Top + bounds.Height / 2;
+            container.Opacity = 0.22;
+        }
+
+        var startPoint = new Point(_dragStart.X, _dragRowCenterY);
+        ShowDragGhost(item, startPoint);
         try
         {
             DragDrop.DoDragDrop(
@@ -160,6 +183,22 @@ public partial class FaceView : UserControl
         finally
         {
             HideDragGhost();
+            HideReorderMarker();
+            if (_dragSourceContainer is not null)
+            {
+                _dragSourceContainer.Opacity = 1;
+                _dragSourceContainer = null;
+            }
+
+            if (!_dragCommitted && _dragPreviewChanged)
+            {
+                _dragFace?.ReloadItems();
+            }
+
+            _dragFace = null;
+            _dragPinnedItem = null;
+            _dragPreviewChanged = false;
+            _dragCommitted = false;
         }
     }
 
@@ -183,8 +222,10 @@ public partial class FaceView : UserControl
         if (e.Data.GetDataPresent(PinnedDragFormat))
         {
             e.Effects = DragDropEffects.Move;
-            UpdateDragGhost(e.GetPosition(FaceRoot));
-            UpdateReorderMarker(e.GetPosition(FaceRoot));
+            var point = e.GetPosition(FaceRoot);
+            UpdateDragGhost(point);
+            ApplyLiveReorder(point);
+            HideReorderMarker();
             DropOverlay.Visibility = Visibility.Collapsed;
         }
         else if (e.Data.GetDataPresent(DataFormats.FileDrop))
@@ -206,7 +247,6 @@ public partial class FaceView : UserControl
     {
         DropOverlay.Visibility = Visibility.Collapsed;
         HideReorderMarker();
-        HideDragGhost();
     }
 
     private void OnDrop(object sender, DragEventArgs e)
@@ -216,15 +256,19 @@ public partial class FaceView : UserControl
         HideDragGhost();
         e.Handled = true;
 
-        if (e.Data.GetData(PinnedDragFormat) is string pinnedId
-            && DataContext is FaceViewModel reorderFace
-            && TryGetDropTarget(e.GetPosition(FaceRoot), out var targetIndex, out _, out _))
+        if (e.Data.GetData(PinnedDragFormat) is string pinnedId && DataContext is FaceViewModel reorderFace)
         {
             var item = reorderFace.Items.FirstOrDefault(i =>
                 i.Model.Pinned is { } pinned && string.Equals(pinned.Id, pinnedId, StringComparison.OrdinalIgnoreCase));
             if (item is not null)
             {
-                reorderFace.MovePinned(item, targetIndex);
+                var finalIndex = reorderFace.Items.IndexOf(item);
+                if (finalIndex >= 0)
+                {
+                    reorderFace.MovePinned(item, finalIndex);
+                }
+
+                _dragCommitted = true;
             }
 
             return;
@@ -239,6 +283,37 @@ public partial class FaceView : UserControl
         {
             face.AddDroppedFiles(files);
         }
+    }
+
+    private void ApplyLiveReorder(Point point)
+    {
+        if (_dragFace is not { } face || _dragPinnedItem is not { } item)
+        {
+            return;
+        }
+
+        var pinnedCount = face.Config.PinnedApps.Count;
+        var current = face.Items.IndexOf(item);
+        if (pinnedCount < 2 || current < 0 || current >= pinnedCount)
+        {
+            return;
+        }
+
+        if (!TryGetDropTarget(point, out var insertion, out _, out _))
+        {
+            return;
+        }
+
+        // insertion is a position in the current list (including the dragged placeholder).
+        var finalIndex = insertion > current ? insertion - 1 : insertion;
+        finalIndex = Math.Clamp(finalIndex, 0, pinnedCount - 1);
+        if (finalIndex == current)
+        {
+            return;
+        }
+
+        face.Items.Move(current, finalIndex);
+        _dragPreviewChanged = true;
     }
 
     private void UpdateReorderMarker(Point point)
@@ -273,7 +348,12 @@ public partial class FaceView : UserControl
     {
         if (DragGhost.Visibility != Visibility.Visible)
         {
-            return;
+            if (_dragFace is null)
+            {
+                return;
+            }
+
+            DragGhost.Visibility = Visibility.Visible;
         }
 
         PositionDragGhost(point);
@@ -282,7 +362,7 @@ public partial class FaceView : UserControl
     private void PositionDragGhost(Point point)
     {
         Canvas.SetLeft(DragGhost, point.X - DragGhost.Width / 2);
-        Canvas.SetTop(DragGhost, point.Y - DragGhost.Height / 2);
+        Canvas.SetTop(DragGhost, _dragRowCenterY - DragGhost.Height / 2);
     }
 
     private void HideDragGhost()

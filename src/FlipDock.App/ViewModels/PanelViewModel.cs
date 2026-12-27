@@ -553,6 +553,8 @@ public sealed class FaceViewModel : ObservableObject
 
     public void CloseItem(BarItemViewModel item) => _owner.CloseItem(item);
 
+    public void ReloadItems() => _owner.RefreshItems();
+
     public void MovePinned(BarItemViewModel item, int targetIndex) => _owner.MovePinned(item, targetIndex);
 
     public void PinToCurrentFace(BarItemViewModel item) => _owner.Pin(item, _owner.ActiveFace);

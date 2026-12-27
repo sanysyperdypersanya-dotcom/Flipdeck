@@ -186,8 +186,15 @@
             <Border x:Name="ReorderMarker" Width="3" Height="26" Background="{DynamicResource AccentBrush}"
                     CornerRadius="1.5" Visibility="Collapsed" />
             <Border x:Name="DragGhost" Width="40" Height="40" CornerRadius="13"
-                    Background="{DynamicResource TileBackgroundBrush}" BorderBrush="{DynamicResource TileBorderBrush}"
-                    BorderThickness="1" Visibility="Collapsed" Opacity="0.95">
+                    RenderTransformOrigin="0.5,0.5" Background="{DynamicResource TileBackgroundBrush}"
+                    BorderBrush="{DynamicResource TileBorderBrush}" BorderThickness="1"
+                    Visibility="Collapsed" Opacity="0.96">
+                <Border.RenderTransform>
+                    <ScaleTransform ScaleX="1.32" ScaleY="1.32" />
+                </Border.RenderTransform>
+                <Border.Effect>
+                    <DropShadowEffect BlurRadius="14" ShadowDepth="4" Opacity="0.45" Color="Black" />
+                </Border.Effect>
                 <Grid>
                     <TextBlock x:Name="DragGhostText" Text="" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource MutedBrush}"

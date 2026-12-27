@@ -103,4 +103,4 @@ Project structure:
 - Compact Capsule and Individual tiles styles verified in dark and light themes; settings window text is white.
 - Dragging files onto the panel pins them; the "Terminate app" action fully closes classic apps (tested with Notepad and Synology Note Station).
 - English interface verified live: settings window has no Ukrainian UI strings, "Additional panel" tab appears, top-panel context menu is English, and widget counters show `CPU` / `GPU`; Ukrainian remains the default.
-- Animations: dragging a pinned icon reorders it with a smooth slide; clicking an app bounces its icon like macOS. Both can be disabled in Settings → Additional panel.
+- Animations: while dragging a pinned icon, an enlarged tile follows the cursor horizontally and neighboring icons shift live (order is restored if the drag is cancelled and saved on drop); clicking an app makes its icon bounce like macOS. Both animations can be disabled in Settings → Additional panel.
